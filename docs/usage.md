@@ -31,7 +31,20 @@ Common flags:
 | `--list-operators` | print all registered operators and exit |
 | `--report-html DIR` | write an HTML report |
 | `--runner pytest` | use the pytest runner instead of unittest |
+| `--runner pytest-subprocess` | write each mutant to its file and run pytest in a fresh process |
 | `--quiet` | reduce console output |
+
+### Which pytest runner
+
+`--runner pytest` loads the mutant in the process that runs the tests and
+swaps it into the test modules. That reaches the mutated code when the tests
+import the target module directly, as in a single-file application. It does
+not when an application object was built from other modules: a FastAPI or
+Flask application keeps the handlers it imported, the mutant loaded beside it
+serves no request, and every mutant of a handler module is reported as a
+survivor. On an application split across modules, use
+`--runner pytest-subprocess`. It writes each mutant to the file of its module,
+runs the tests in a fresh process and restores the file.
 
 ## Run the security catalog
 

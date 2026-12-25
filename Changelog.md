@@ -28,8 +28,12 @@ All notable changes of SecMutPy against MutPy 0.6.1 are documented in this file.
   `dependencies=[Depends(get_current_active_superuser)]` lists of the FastAPI
   full-stack template. On the Damn Vulnerable RESTaurant API Game under the
   `fastapi` profile, `MO-API5-01` produces five mutants on the distributed
-  build and seven on the build with the six game levels repaired. The 57
-  tests of the subject kill none of them.
+  build and seven on the build with the six game levels repaired. Run with
+  `--runner pytest-subprocess`, the 57 tests of the subject kill one mutant on
+  each build and the other four and six survive. The in-process runner
+  reports all of them as survivors on this subject, because the application
+  keeps the handlers it imported; `docs/usage.md` says when to use each
+  runner.
 - **`mutpy/test/test_operators.py`**: `DependencyRemovalTest` covers the three
   places a dependency is injected, the residual site, the default profile,
   the alignment of defaults after a parameter leaves, and the factory.
