@@ -94,5 +94,5 @@ FOM_WITNESSES = [
      'baseline': None, 'mutant': None, 'mode': None, 'fragment': OUTBOUND},
 ]
 
-#: The witnesses the untimed kill oracle decides directly from (status, body).
+#: The witnesses the untimed security oracle decides directly from (status, body).
 RESPONSE_WITNESSES = [w for w in FOM_WITNESSES if w['fragment'] == RESPONSE]

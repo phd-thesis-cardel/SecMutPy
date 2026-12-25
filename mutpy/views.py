@@ -430,6 +430,7 @@ class MetricsReportView:
         killers = self._killer_effectiveness(records)
         cost = self._cost_metrics(records, duration)
         wms = self._weighted_mutation_score(per_operator)
+        wms_cvss = self._weighted_mutation_score(per_operator, 'cvss_base_score')
         ocb = self._owasp_coverage_breadth(per_operator)
         return {
             'meta': {
@@ -444,6 +445,7 @@ class MetricsReportView:
                 **totals,
                 'mutation_score_percent': self._mutation_score_percent(records),
                 'weighted_mutation_score_percent': wms,
+                'weighted_mutation_score_cvss_percent': wms_cvss,
                 'owasp_coverage_breadth': ocb,
             },
             'per_operator': per_operator,
@@ -493,6 +495,7 @@ class MetricsReportView:
                 'operator': name,
                 'severity': severity,
                 'severity_weight': self.severity_weights.get(severity, 0),
+                'cvss_base_score': self._operator_base_score(name),
                 'total': len(bucket),
                 'killed': counts.get('killed', 0),
                 'survived': counts.get('survived', 0),
@@ -573,11 +576,18 @@ class MetricsReportView:
             'max_time_per_mutant_seconds': round(max(times), 4) if times else None,
         }
 
-    def _weighted_mutation_score(self, per_operator):
+    def _weighted_mutation_score(self, per_operator, weight_key='severity_weight'):
+        """Kill rate weighted per mutant by ``weight_key``.
+
+        ``severity_weight`` gives the band variant (Critical, High, Medium,
+        Low mapped to integers); ``cvss_base_score`` gives the score of the
+        definition, which weights each mutant by the base score of its
+        operator's sheet. An operator without a weight is left out.
+        """
         total_weighted = 0.0
         killed_weighted = 0.0
         for entry in per_operator:
-            weight = entry['severity_weight']
+            weight = entry[weight_key]
             if not weight:
                 continue
             competent = entry['total'] - entry['incompetent']
@@ -592,6 +602,10 @@ class MetricsReportView:
     def _operator_severity(self, name):
         op = self.name_to_operator.get(name)
         return getattr(op, 'severity', 'None') if op is not None else 'None'
+
+    def _operator_base_score(self, name):
+        op = self.name_to_operator.get(name)
+        return getattr(op, 'cvss_base_score', None) if op is not None else None
 
     def _owasp_coverage_breadth(self, per_operator):
         categories = set()
@@ -640,8 +654,12 @@ class MetricsReportView:
         lines.append('| Incompetent | {} |'.format(summary['incompetent']))
         lines.append('| Timeout | {} |'.format(summary['timeout']))
         lines.append('| Mutation Score (MS) | {} % |'.format(summary['mutation_score_percent']))
+        wms_cvss = summary['weighted_mutation_score_cvss_percent']
+        lines.append('| Weighted Mutation Score (WMS, CVSS base scores) | {} |'.format(
+            '{} %'.format(wms_cvss) if wms_cvss is not None else '_(no operator carries a base score)_'
+        ))
         wms = summary['weighted_mutation_score_percent']
-        lines.append('| Weighted Mutation Score (WMS) | {} |'.format(
+        lines.append('| WMS under severity bands | {} |'.format(
             '{} %'.format(wms) if wms is not None else '_(no severity-weighted operators)_'
         ))
         ocb = summary['owasp_coverage_breadth']

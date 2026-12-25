@@ -1,7 +1,7 @@
 """Selector profiles: the framework idioms the authorization selectors read.
 
-A profile fixes the closed lists behind the selectors of \\mutop{MO-API1-01}
-and \\mutop{MO-API5-01}: which decorator names are role checks, which
+A profile fixes the closed lists behind the selectors of MO-API1-01
+and MO-API5-01: which decorator names are role checks, which
 expressions denote the authenticated principal, which tokens name an
 ownership relation, which words name a role or a permission, and which
 statements deny access. The operators do not change between profiles; only

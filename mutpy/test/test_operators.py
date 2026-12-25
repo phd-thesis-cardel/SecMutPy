@@ -1820,7 +1820,7 @@ class TlsVerificationRemovalTest(OperatorTestCase):
 
 
 class SecKillOracleTest(unittest.TestCase):
-    """The sec-ioco kill oracle: gamma, the permissiveness order, and the
+    """The sec-ioco security oracle: gamma, the permissiveness order, and the
     security verdict over an (HTTP response baseline, mutant) pair.
 
     Each test that asserts a kill is a distinguishing witness: a response pair
@@ -1950,7 +1950,7 @@ class SecKillOracleTest(unittest.TestCase):
 
 class SecWitnessTest(unittest.TestCase):
     """Per-operator distinguishing witnesses: each first-order operator has a
-    witness that the kill oracle confirms is a kill, so the mutant is not
+    witness that the security oracle confirms is a kill, so the mutant is not
     security-equivalent by construction (it is of interest, by the killability
     corollary). The witnesses are derived from the OWASP threat descriptions, so
     they are an independent ground truth for the kill criterion."""
@@ -2001,7 +2001,7 @@ class CrossCuttingCompositionTest(unittest.TestCase):
     rewrite logic is introduced outside the first-order family.
     """
 
-    # Declared in the catalog (5-operators/3CrossCuttingOperators.tex).
+    # Declared in the catalog of cross-cutting operators.
     DECLARED = {
         'XG1-01': (3, ('MO-API1-01', 'MO-API3-01', 'MO-API5-01')),
         'XG1-02': (2, ('MO-API1-01', 'MO-API3-03')),
@@ -2164,8 +2164,8 @@ class MatchedVersusAdmittedSiteTest(unittest.TestCase):
     carries a matcher and a residual guard. Applicability counts the sites the
     matcher finds; mutant yield counts those the guard admits. The engine used
     to leave both through one undifferentiated ``MutationResign``, so the two
-    quantities were indistinguishable and the applicability figures reported in
-    the thesis could not be reproduced from a run.
+    quantities were indistinguishable and the applicability figures reported for
+    the catalog could not be reproduced from a run.
 
     ``ResidualSiteResign`` subclasses ``MutationResign``, so an operator that
     declines a site still behaves exactly as before for every caller that

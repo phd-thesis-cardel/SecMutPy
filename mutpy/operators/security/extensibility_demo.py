@@ -1,11 +1,12 @@
 """Extensibility demonstration for the meta-operator layer.
 
-The thesis (\\cref{subsec:meta_grounding}) states a *falsifiable durability*
-claim: a security control absent from the catalog's 13 first-order operators is
-covered iff weakening it instantiates one of the six code constructs and the
-control is expressible as a selector. The complementary test is to instantiate
-such a selector and confirm that the result is a valid operator requiring **no
-new transformation code** in the mutation engine.
+The meta-operator layer, which derives each operator from a code construct and a
+selector, carries a *falsifiable durability* claim: a security control absent
+from the catalog's 13 first-order operators is covered iff weakening it
+instantiates one of the six code constructs and the control is expressible as a
+selector. The complementary test is to instantiate such a selector and confirm
+that the result is a valid operator requiring **no new transformation code** in
+the mutation engine.
 
 This module carries out that test on the ``MM-DECORATOR`` construct. The control
 chosen is the **route-level authentication gate** (``@authed_only``,

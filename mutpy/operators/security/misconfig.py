@@ -17,6 +17,7 @@ class DebugModeEnable(MutationOperator):
     """
 
     severity = 'Medium'
+    cvss_base_score = 5.3
 
     @staticmethod
     def _is_debug_target(target):
@@ -55,6 +56,7 @@ class CorsWildcard(MutationOperator):
     """
 
     severity = 'High'
+    cvss_base_score = 7.5
 
     @staticmethod
     def _is_wildcard(value):

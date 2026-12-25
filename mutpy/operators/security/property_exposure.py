@@ -67,6 +67,7 @@ class PrivilegedFieldExposure(MutationOperator):
     """
 
     severity = 'High'
+    cvss_base_score = 7.5
 
     _PRIVILEGED = ('is_admin', 'password_hash')
     _FIELD_TARGETS = frozenset({'fields'})

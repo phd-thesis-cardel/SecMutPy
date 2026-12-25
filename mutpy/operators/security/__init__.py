@@ -1,15 +1,14 @@
 """Security mutation operators derived from the OWASP API Security Top 10.
 
-Identifiers and grouping follow the catalog defined in Carlos A. Delgado S.,
-*Mutation testing for security evaluation of RESTful APIs* (PhD thesis,
-Universidad del Valle, 2026).
+Identifiers and grouping follow the security mutation operator catalog: an
+operator is named ``MO-API{N}-{SEQ}`` after the OWASP category it simulates, and
+a higher-order operator ``XG{n}-{nn}``.
 
 This package implements the **13 first-order operators (FOMs)** of the
 post-triage catalog (one or more per OWASP API Security category) and records
 the **5 higher-order cross-cutting operators (HOMs)** as compositions of those
 FOMs (see :mod:`mutpy.operators.security.hom`). Each operator's nine-field
-specification lives in the catalog reference sheets
-(the catalog reference sheets).
+specification lives in the catalog reference sheets.
 """
 
 from mutpy.operators.security.authentication import (

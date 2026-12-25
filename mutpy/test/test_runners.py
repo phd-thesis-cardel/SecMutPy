@@ -1,8 +1,15 @@
+import os
+import tempfile
+import types
 import unittest
+import uuid
+from unittest import mock
 
-from mutpy import utils
+import pytest
+
+from mutpy import controller, utils
 from mutpy.test.utils import FileMockModulesLoader
-from mutpy.test_runners import UnittestTestRunner, PytestTestRunner
+from mutpy.test_runners import PytestSubprocessTestRunner, PytestTestRunner, UnittestTestRunner
 
 TARGET_MUL_SRC = 'def mul(x): return x * x'
 TARGET_MUL_TYPEERROR_SRC = 'def mul(x): return x * "a"'
@@ -116,6 +123,101 @@ class PytestTestRunnerTest(BaseTestCases.BaseTestRunnerTest):
     def test_mul():
         assert target.mul(2) == 4
     """)
+
+
+class BaselineRunTest(unittest.TestCase):
+    """The pytest runners run the original suite in one pytest call."""
+
+    PASSING_SRC = utils.f("""
+    import time
+    def test_first():
+        time.sleep(0.02)
+    def test_second():
+        pass
+    """)
+    OTHER_SRC = utils.f("""
+    def test_other():
+        pass
+    """)
+    FAILING_SRC = utils.f("""
+    def test_broken():
+        assert 1 == 2
+    """)
+    UNCOLLECTABLE_SRC = 'raise RuntimeError("cannot be collected")'
+    UNITTEST_SRC = utils.f("""
+    from unittest import TestCase
+    class SomeTest(TestCase):
+        def test_some(self):
+            pass
+    """)
+
+    def load_tests(self, runner_cls, *sources):
+        """Run the baseline over one test module per source and count the pytest calls."""
+        with tempfile.TemporaryDirectory() as directory:
+            tests = []
+            for number, source in enumerate(sources):
+                module = types.ModuleType('baseline_module_{0}'.format(number))
+                # A name used once: pytest refuses a second file with the name of a loaded module.
+                file_name = 'test_baseline_{0}_{1}.py'.format(uuid.uuid4().hex, number)
+                module.__file__ = os.path.join(directory, file_name)
+                with open(module.__file__, 'w') as module_file:
+                    module_file.write(source)
+                if runner_cls is UnittestTestRunner:
+                    exec(source, module.__dict__)
+                tests.append((module, None))
+            test_loader = mock.Mock(names=[module.__name__ for module, _ in tests])
+            test_loader.load.return_value = tests
+            mutation_controller = controller.MutationController(
+                runner_cls=runner_cls, target_loader=None, test_loader=test_loader, views=[],
+                mutant_generator=None, disable_stdout=True)
+            with mock.patch('pytest.main', wraps=pytest.main) as pytest_main:
+                try:
+                    return mutation_controller.load_and_check_tests(), pytest_main.call_count
+                except controller.TestsFailAtOriginal as error:
+                    return error.result, pytest_main.call_count
+
+    def test_pytest_runners_call_pytest_once(self):
+        for runner_cls in (PytestTestRunner, PytestSubprocessTestRunner):
+            with self.subTest(runner=runner_cls.__name__):
+                (test_modules, total_duration, number_of_tests), calls = self.load_tests(
+                    runner_cls, self.PASSING_SRC, self.OTHER_SRC)
+
+                self.assertEqual(1, calls)
+                self.assertEqual(3, number_of_tests)
+                self.assertEqual(['baseline_module_0', 'baseline_module_1'],
+                                 [module.__name__ for module, _, _ in test_modules])
+                self.assertEqual([None, None], [target for _, target, _ in test_modules])
+                durations = [duration for _, _, duration in test_modules]
+                self.assertGreaterEqual(durations[0], 0.02)
+                self.assertGreater(durations[1], 0)
+                self.assertGreaterEqual(total_duration, sum(durations))
+
+    def test_failure_in_a_later_module_is_reported(self):
+        result, calls = self.load_tests(PytestTestRunner, self.PASSING_SRC, self.FAILING_SRC)
+
+        self.assertEqual(1, calls)
+        self.assertEqual(1, len(result.failed))
+        self.assertIn('test_broken', result.failed[0].name)
+
+    def test_collection_error_fails_the_baseline(self):
+        result, _ = self.load_tests(PytestTestRunner, self.PASSING_SRC, self.UNCOLLECTABLE_SRC)
+
+        self.assertEqual(1, len(result.failed))
+        self.assertIn('cannot be collected', result.failed[0].short_message)
+
+    def test_no_test_modules_makes_no_call(self):
+        self.assertEqual((([], 0, 0), 0), self.load_tests(PytestTestRunner))
+
+    def test_unittest_runner_runs_each_module(self):
+        with mock.patch.object(UnittestTestRunner, 'run_test', autospec=True,
+                               side_effect=UnittestTestRunner.run_test) as run_test:
+            (test_modules, _, number_of_tests), calls = self.load_tests(
+                UnittestTestRunner, self.UNITTEST_SRC, self.UNITTEST_SRC)
+
+        self.assertEqual(0, calls)
+        self.assertEqual(2, run_test.call_count)
+        self.assertEqual(2, len(test_modules))
+        self.assertEqual(2, number_of_tests)
 
 
 class PytestSubprocessRecordingHookTest(unittest.TestCase):

@@ -171,6 +171,35 @@ class MetricsReportViewTest(unittest.TestCase):
         # WMS = (4*2) / (4*3) = 66.67% (same as MS for a single-operator catalog)
         self.assertEqual(payload['summary']['weighted_mutation_score_percent'], 66.67)
 
+    def test_cvss_weighted_score_uses_the_base_score_of_each_sheet(self):
+        view = self._new_view()
+        self._seed(view)
+        # MO-API1-01 carries base score 9.1 and MO-API3-03 carries 6.5; one
+        # mutant of each, and only the first is killed.
+        self._record(view, 1, [_FakeMutation(operators.BrokenObjectLevelAuthorization)],
+                     'example.security.app', 'killed')
+        self._record(view, 2, [_FakeMutation(operators.RawSerializer)],
+                     'example.security.app', 'survived')
+        view.end(MutationScore(), duration=1.0)
+        with open(os.path.join(self.tmp, 'out.json')) as fh:
+            payload = json.load(fh)
+        summary = payload['summary']
+        # Base scores: 9.1 / (9.1 + 6.5). Bands: 10 / (10 + 4).
+        self.assertEqual(summary['weighted_mutation_score_cvss_percent'], 58.33)
+        self.assertEqual(summary['weighted_mutation_score_percent'], 71.43)
+        scores = {e['operator']: e['cvss_base_score'] for e in payload['per_operator']}
+        self.assertEqual(sorted(scores.values()), [6.5, 9.1])
+
+    def test_every_catalog_operator_declares_a_base_score_inside_its_band(self):
+        # CVSS v3.1 qualitative scale: the band an operator declares has to
+        # contain the base score of its sheet.
+        bands = {'Critical': (9.0, 10.0), 'High': (7.0, 8.9),
+                 'Medium': (4.0, 6.9), 'Low': (0.1, 3.9)}
+        for op in operators.security_operators:
+            low, high = bands[op.severity]
+            self.assertIsNotNone(op.cvss_base_score, op.name())
+            self.assertTrue(low <= op.cvss_base_score <= high, op.name())
+
     def test_owasp_coverage_breadth_counts_distinct_categories(self):
         view = self._new_view()
         self._seed(view)

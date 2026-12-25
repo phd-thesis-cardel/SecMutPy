@@ -16,6 +16,7 @@ class TlsVerificationRemoval(MutationOperator):
     """
 
     severity = 'High'
+    cvss_base_score = 7.5
 
     def mutate_Call(self, node):
         for index, kw in enumerate(node.keywords):

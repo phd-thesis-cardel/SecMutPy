@@ -11,6 +11,7 @@ class BotDetectionRemoval(_DecoratorRemovalOperator):
     """
 
     severity = 'High'
+    cvss_base_score = 7.5
 
     _BOT_DECORATORS = frozenset({
         'require_captcha_verification', 'require_captcha', 'captcha_required',

@@ -28,6 +28,7 @@ class DebugEndpointExposure(MutationOperator):
     """
 
     severity = 'Critical'
+    cvss_base_score = 9.1
 
     def mutate_If(self, node):
         # Matcher first: only a guard that registers debug routes is a site of

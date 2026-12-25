@@ -28,7 +28,7 @@ class _DecoratorRemovalOperator(MutationOperator):
 
     One mutant is emitted per matching decorator, not per handler. A handler
     carrying ``@admin_required`` and ``@role_required`` is two mutation sites
-    for \\mutop{MO-API5-01}, because dropping either one weakens the control
+    for MO-API5-01, because dropping either one weakens the control
     on its own, and a suite that asserts against only the first would leave
     the second unexercised. The engine calls one visitor per mutant, so the
     occurrences are reached through numbered visitors, which is how MutPy
@@ -42,6 +42,10 @@ class _DecoratorRemovalOperator(MutationOperator):
     """
 
     severity = 'High'
+    # CVSS base score of the operator's catalog sheet. A generated instance
+    # that has no sheet leaves it unset and stays out of the CVSS-weighted
+    # score.
+    cvss_base_score = None
 
     _MAX_OCCURRENCES = 4
 
@@ -104,11 +108,12 @@ for _node_type in ('FunctionDef', 'AsyncFunctionDef'):
 del _node_type, _k, _first_name, _name
 
 
-def decorator_removal_operator(operator_id, selector_names, severity='High'):
+def decorator_removal_operator(operator_id, selector_names, severity='High',
+                               cvss_base_score=None):
     """Instantiate a decorator-removal operator from a selector alone.
 
-    This is the generative ``MM-DECORATOR`` meta-operator of the thesis: given
-    an operator identifier and a *selector* (the set of decorator names that
+    This is the generative ``MM-DECORATOR`` meta-operator of the operator catalog:
+    given an operator identifier and a *selector* (the set of decorator names that
     denote the security control to weaken), it produces a concrete
     :class:`_DecoratorRemovalOperator` with **no new transformation code** -- the
     AST rewrite (`_mutate_decorated`, `_clone_without`) is wholly inherited. A new
@@ -128,6 +133,7 @@ def decorator_removal_operator(operator_id, selector_names, severity='High'):
         (_DecoratorRemovalOperator,),
         {
             'severity': severity,
+            'cvss_base_score': cvss_base_score,
             '_SELECTOR': selectors,
             'matches': matches,
             'name': classmethod(lambda cls: operator_id),

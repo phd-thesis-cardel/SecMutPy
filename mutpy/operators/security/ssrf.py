@@ -124,6 +124,7 @@ class UrlSchemeValidationRemoval(MutationOperator):
     """
 
     severity = 'Critical'
+    cvss_base_score = 9.1
 
     def mutate_If(self, node):
         # Matcher first, residual guard second: an ``if/else`` that is not a

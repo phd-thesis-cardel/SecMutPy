@@ -19,6 +19,7 @@ class RateLimitWeakening(MutationOperator):
     """
 
     severity = 'High'
+    cvss_base_score = 7.5
     _FACTOR = 10
 
     def mutate_Call(self, node):

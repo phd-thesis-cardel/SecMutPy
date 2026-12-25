@@ -98,19 +98,14 @@ class MutationController(views.ViewNotifier):
         test_modules = []
         number_of_tests = 0
         total_duration = 0
-        for test_module, target_test in self.test_loader.load():
-            result, duration = self.run_test(test_module, target_test)
-            if result.was_successful():
-                test_modules.append((test_module, target_test, duration))
-            else:
+        for timed_tests, result, duration in self.runner.run_baseline(self.test_loader.load()):
+            if not result.was_successful():
                 raise TestsFailAtOriginal(result)
+            test_modules.extend(timed_tests)
             number_of_tests += result.tests_run()
             total_duration += duration
 
         return test_modules, total_duration, number_of_tests
-
-    def run_test(self, test_module, target_test):
-        return self.runner.run_test(test_module, target_test)
 
     @utils.TimeRegister
     def mutate_module(self, target_module, to_mutate, total_duration):

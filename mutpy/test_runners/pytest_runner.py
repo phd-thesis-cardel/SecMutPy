@@ -1,6 +1,10 @@
+import os
+from collections import defaultdict
+
 import pytest
 from _pytest.config import default_plugins
 
+from mutpy import utils
 from mutpy.test_runners.base import BaseTestSuite, BaseTestRunner, MutationTestResult, CoverageTestResult, BaseTest
 
 
@@ -38,6 +42,52 @@ class PytestMutpyPlugin:
             self.mutation_test_result.add_passed(report.nodeid)
 
 
+class PytestMutpyBaselinePlugin(PytestMutpyPlugin):
+    """Collects the baseline result, the time per test and collection errors.
+
+    In a single call, a module that cannot be collected stops the whole
+    session. Without the collection hook the baseline would then pass with no
+    test run.
+    """
+
+    def __init__(self):
+        super().__init__(skipped_tests=set())
+        self.test_files = {}
+        self.test_durations = defaultdict(float)
+
+    def pytest_collection_modifyitems(self, items):
+        super().pytest_collection_modifyitems(items)
+        for item in items:
+            self.test_files[item.nodeid] = os.path.realpath(str(getattr(item, 'path', None) or item.fspath))
+
+    def pytest_collectreport(self, report):
+        if report.failed:
+            message = str(report.longrepr)
+            lines = message.strip().splitlines()
+            self.mutation_test_result.add_failed(report.nodeid, lines[-1] if lines else 'collection error', message)
+
+    def pytest_runtest_logreport(self, report):
+        self.test_durations[report.nodeid] += report.duration
+        super().pytest_runtest_logreport(report)
+
+    def duration_of(self, test_module, target_test):
+        module_file = getattr(test_module, '__file__', None)
+        if not module_file:
+            return 0.0
+        module_file = os.path.realpath(module_file)
+        return sum(
+            duration for nodeid, duration in self.test_durations.items()
+            if self.test_files.get(nodeid) == module_file and self._is_selected(nodeid, target_test)
+        )
+
+    @staticmethod
+    def _is_selected(nodeid, target_test):
+        if not target_test:
+            return True
+        name = nodeid.partition('::')[2]
+        return name == target_test or name.startswith((target_test + '::', target_test + '['))
+
+
 class PytestMutpyCoveragePlugin:
 
     def __init__(self, coverage_injector):
@@ -62,18 +112,21 @@ class PytestMutpyTestDiscoveryPlugin:
             self.tests.append(item)
 
 
+def pytest_argument(test_module, target_test):
+    if target_test:
+        return '{0}::{1}'.format(test_module.__file__, target_test)
+    if hasattr(test_module, '__file__'):
+        return test_module.__file__
+    return test_module.__name__
+
+
 class PytestTestSuite(BaseTestSuite):
     def __init__(self):
         self.tests = set()
         self.skipped_tests = set()
 
     def add_tests(self, test_module, target_test):
-        if target_test:
-            self.tests.add('{0}::{1}'.format(test_module.__file__, target_test))
-        elif hasattr(test_module, '__file__'):
-            self.tests.add(test_module.__file__)
-        else:
-            self.tests.add(test_module.__name__)
+        self.tests.add(pytest_argument(test_module, target_test))
 
     def skip_test(self, test):
         self.skipped_tests.add(test.internal_test_obj.nodeid)
@@ -105,5 +158,33 @@ class PytestTest(BaseTest):
         self.internal_test_obj = internal_test_obj
 
 
-class PytestTestRunner(BaseTestRunner):
+class PytestBaselineMixin:
+    """Runs the baseline in one pytest call for all test modules.
+
+    Plugins that keep process-wide state accumulate it over repeated calls:
+    pytest-django prefixes the test database name on every call, until the
+    database server rejects the name for its length.
+    """
+
+    def run_baseline(self, tests):
+        tests = list(tests)
+        if not tests:
+            # Without arguments pytest would collect the working directory.
+            return
+        plugin = PytestMutpyBaselinePlugin()
+        arguments = list(dict.fromkeys(pytest_argument(*test) for test in tests))
+        timer = utils.Timer()
+        with self.stdout_manager:
+            exit_code = pytest.main(args=arguments + ['-x', '-p', 'no:terminal'],
+                                    plugins=list(default_plugins) + [plugin])
+        duration = timer.stop()
+        result = plugin.mutation_test_result
+        if exit_code in (pytest.ExitCode.INTERNAL_ERROR, pytest.ExitCode.USAGE_ERROR) and result.was_successful():
+            message = 'pytest stopped with exit code {0}'.format(int(exit_code))
+            result.add_failed('baseline', message, message)
+        timed_tests = [(module, target, plugin.duration_of(module, target)) for module, target in tests]
+        yield timed_tests, result, duration
+
+
+class PytestTestRunner(PytestBaselineMixin, BaseTestRunner):
     test_suite_cls = PytestTestSuite

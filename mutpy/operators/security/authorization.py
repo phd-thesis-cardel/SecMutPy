@@ -77,7 +77,7 @@ def _hides_as_denial(stmt, test):
     whose body returns a response with status 404 (``404`` or a name that
     starts with ``HTTP_404``). The open question: when the predicate names
     an ownership relation (``_names_an_ownership_relation(test)``), does
-    answering 404 count as denial by concealment for \\mutop{MO-API1-01},
+    answering 404 count as denial by concealment for MO-API1-01,
     so that removing the guard exposes another caller's object? Or is a 404
     a lookup failure that the operator must leave alone, as it does for
     ``abort(404)``? Decided 2026-09-26: it is a denial when the predicate
@@ -272,7 +272,7 @@ def _compares_principal_with_resource(test):
 
     The principal alone is not enough: ``if not g.user['is_admin']`` names
     a role held by the principal and carries no resource operand, so it is
-    a function-level check (\\mutop{MO-API5-01}), not an object-level one.
+    a function-level check (MO-API5-01), not an object-level one.
     The same holds for ``current_user.role != Role.ADMIN`` and
     ``current_user.can(permission)``, whose other operands
     ``_names_that_are_not_resources`` discards. A permission call that passes
@@ -299,13 +299,13 @@ def _compares_principal_with_resource(test):
 
 
 def _is_ownership_predicate(test):
-    """The ``ownership`` selector of \\mutop{MO-API1-01}.
+    """The ``ownership`` selector of MO-API1-01.
 
     Admits a guard that either names an ownership relation or compares the
     authenticated principal against a resource operand. Authentication
     guards (``if user is None``), role and permission guards
     (``if not g.user['is_admin']``, ``if not current_user.can(permission)``)
-    and URL-scheme allowlists (the \\mutop{MO-API7-01} selector) satisfy
+    and URL-scheme allowlists (the MO-API7-01 selector) satisfy
     neither, so they are not mutation sites for this operator.
     """
     return (_names_an_ownership_relation(test)
@@ -330,6 +330,7 @@ class BrokenObjectLevelAuthorization(MutationOperator):
     """
 
     severity = 'Critical'
+    cvss_base_score = 9.1
 
     def mutate_If(self, node):
         # Matcher first, residual guard second, so that a conditional carrying
@@ -359,6 +360,7 @@ class BrokenFunctionLevelAuthorization(_DecoratorRemovalOperator):
     """
 
     severity = 'Critical'
+    cvss_base_score = 9.1
 
     def matches(self, decorator_name):
         # The role decorator names are the ``role_decorators`` of the active

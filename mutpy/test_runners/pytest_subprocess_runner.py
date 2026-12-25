@@ -19,7 +19,7 @@ import sys
 
 from mutpy import utils
 from mutpy.test_runners.base import BaseTestRunner, SerializableMutationTestResult
-from mutpy.test_runners.pytest_runner import PytestTestSuite
+from mutpy.test_runners.pytest_runner import PytestBaselineMixin, PytestTestSuite
 
 _PASSED_RE = re.compile(r'(\d+) passed')
 _FAILED_RE = re.compile(r'(\d+) failed')
@@ -37,7 +37,7 @@ def _incompetent(message):
     return SerializableMutationTestResult(True, False, 'None', 'None', RuntimeError(message), 0, ())
 
 
-class PytestSubprocessTestRunner(BaseTestRunner):
+class PytestSubprocessTestRunner(PytestBaselineMixin, BaseTestRunner):
     test_suite_cls = PytestTestSuite
     isolated = True
     _mutant_seq = 0

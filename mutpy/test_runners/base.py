@@ -196,6 +196,18 @@ class BaseTestRunner:
             coverage_result = suite.run_with_coverage(coverage_injector=coverage_injector)
         return coverage_injector, coverage_result
 
+    def run_baseline(self, tests):
+        """Run the original suite before any mutation.
+
+        ``tests`` holds ``(test_module, target_test)`` pairs. Yields one
+        ``(timed_tests, result, duration)`` per run, where ``timed_tests``
+        lists ``(test_module, target_test, duration)``. This default runs each
+        test module separately.
+        """
+        for test_module, target_test in tests:
+            result, duration = self.run_test(test_module, target_test)
+            yield [(test_module, target_test, duration)], result, duration
+
     def run_test(self, test_module, target_test):
         suite = self.create_empty_test_suite()
         suite.add_tests(test_module, target_test)

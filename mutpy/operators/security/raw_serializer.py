@@ -82,6 +82,7 @@ class RawSerializer(MutationOperator):
     """
 
     severity = 'Medium'
+    cvss_base_score = 6.5
 
     _PROJECTION_NAMES = frozenset({
         'to_dto',

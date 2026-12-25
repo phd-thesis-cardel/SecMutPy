@@ -17,6 +17,7 @@ class JwtSignatureRemoval(MutationOperator):
     """
 
     severity = 'Critical'
+    cvss_base_score = 9.8
 
     def mutate_Call(self, node):
         func = node.func
@@ -59,6 +60,7 @@ class WeakPasswordHashing(MutationOperator):
     """
 
     severity = 'High'
+    cvss_base_score = 7.5
 
     _HASHERS = frozenset({
         'generate_password_hash', 'hash_password', 'make_password', 'hashpw',

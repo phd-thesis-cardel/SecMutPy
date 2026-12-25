@@ -1,7 +1,7 @@
 """The sec-ioco security oracle.
 
-Operationalizes the formal kill criterion of the thesis, the ``sec-ioco``
-conformance relation of its formal-framework section. A mutant is killed when,
+Operationalizes the security killing criterion, stated as the ``sec-ioco``
+conformance relation between a mutant and its baseline. A mutant is killed when,
 after a request the secure baseline also answers, it GRANTS or EXPOSES more than
 the baseline.
 
@@ -14,7 +14,7 @@ re-types that raw difference through the security observation ``gamma`` and the
 permissiveness order ``<=_sec`` so that only over-grant and over-exposure count
 as a kill.
 
-Definitions follow the formal section:
+Definitions:
 
 - ``gamma`` maps a response to ``(decision, exposed-field-set)`` with the
   decision lattice ``D = {deny < grant}``;
@@ -60,7 +60,7 @@ def decision(status):
     Reading every non-2xx as ``DENY`` is conservative and costs one case: a mutant
     answering 3xx where the baseline answered 2xx reads as *less* permissive and is
     never a kill on the decision coordinate, even if the redirect target discloses
-    the resource. See the security-observation subsection of the formal framework.
+    the resource.
     """
     if status is None:
         return DENY              # quiescence delta = bottom = (deny, {})
