@@ -5,11 +5,8 @@ API3:2023 (Broken Object Property Level Authorization)."""
 
 import ast
 
-from mutpy.operators.base import (
-    MutationOperator, MutationResign, ResidualSiteResign,
-)
-
 from mutpy.operators.security import profiles
+from mutpy.operators.security.base import _AllowlistExtensionOperator
 
 def _is_model_bound_meta(node):
     """True if ``node`` is a nested ``class Meta`` that binds ``model``."""
@@ -49,7 +46,7 @@ def _is_framework_field_list(node):
     return False
 
 
-class PrivilegedFieldExposure(MutationOperator):
+class PrivilegedFieldExposure(_AllowlistExtensionOperator):
     """MO-API3-01 — add privileged fields to a serialization allowlist.
 
     OWASP API3:2023 (BOPLA). Code construct: MM-SERIALIZER
@@ -72,49 +69,16 @@ class PrivilegedFieldExposure(MutationOperator):
     _PRIVILEGED = ('is_admin', 'password_hash')
     _FIELD_TARGETS = frozenset({'fields'})
 
-    def mutate_Assign(self, node):
-        if len(node.targets) != 1:
-            raise MutationResign()
-        target = node.targets[0]
-        name = target.id if isinstance(target, ast.Name) else (
-            target.attr if isinstance(target, ast.Attribute) else None)
-        if name not in self._FIELD_TARGETS:
-            raise MutationResign()
-        value = node.value
-        if not isinstance(value, (ast.Tuple, ast.List)):
-            raise MutationResign()
-        existing = [e.value for e in value.elts
-                    if isinstance(e, ast.Constant) and isinstance(e.value, str)]
-        if len(existing) != len(value.elts):
-            # Residual: an allowlist holding a computed element. The matcher
-            # recognized the assignment; the guard declines because the
-            # operator cannot read what the list will contain at run time.
-            raise ResidualSiteResign()
-        if not value.elts:
-            # Residual: an empty list is filled later by the code around it
-            # and names no field the rewrite could widen.
-            raise ResidualSiteResign('empty list, filled elsewhere')
+    def residual(self, node):
+        parent = getattr(node, 'parent', None)
         if (profiles.current()['allowlist_in_class_only']
-                and not isinstance(getattr(node, 'parent', None), ast.ClassDef)):
-            raise ResidualSiteResign(
-                'list outside a class body under a class-allowlist profile')
-        if _is_model_bound_meta(getattr(node, 'parent', None)):
-            raise ResidualSiteResign(
-                'allowlist validated against a model the site does not show')
-        if _is_framework_field_list(getattr(node, 'parent', None)):
-            raise ResidualSiteResign(
-                'field list of a form the framework builds from a model')
-        additions = [f for f in self._PRIVILEGED if f not in existing]
-        if not additions:
-            # Residual: every privileged name is already exposed, so the
-            # rewrite would return its input.
-            raise ResidualSiteResign()
-        new_value = type(value)(
-            elts=list(value.elts) + [ast.Constant(value=f) for f in additions],
-            ctx=value.ctx,
-        )
-        new_node = ast.Assign(targets=node.targets, value=new_value)
-        return ast.fix_missing_locations(ast.copy_location(new_node, node))
+                and not isinstance(parent, ast.ClassDef)):
+            return 'list outside a class body under a class-allowlist profile'
+        if _is_model_bound_meta(parent):
+            return 'allowlist validated against a model the site does not show'
+        if _is_framework_field_list(parent):
+            return 'field list of a form the framework builds from a model'
+        return None
 
     @classmethod
     def name(cls):

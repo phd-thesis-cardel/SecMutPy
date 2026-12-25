@@ -241,6 +241,47 @@ edit of construct `τ` instantiated by a control selector `σ`):
 | config-flag / route-registration flip | `MO-API8-01`, `MO-API9-02` |
 | config/header rewrite | `MO-API8-02` |
 
+### Kernel families in the engine
+
+The engine groups those constructs into six kernel families that comprise
+eleven rewrites. Each rewrite is one base class of
+`mutpy/operators/security/base.py`. The base class holds the visitor, and an
+operator states a selector: the matcher that recognizes the sites of one
+control, the residual guard that declines the sites the rewrite cannot weaken,
+and the values the rewrite writes. No catalog operator declares a
+`mutate_<NodeType>` visitor of its own.
+
+| Family | Rewrite | Factory | Catalog operators |
+|--------|---------|---------|-------------------|
+| `MM-GUARD` | delete a rejecting conditional | `guard_removal_operator` | `MO-API1-01`, `MO-API7-01` |
+| `MM-DECORATOR` | drop a decorator | `decorator_removal_operator` | `MO-API5-01`, `MO-API6-01` |
+| `MM-APICALL` | insert a keyword | `keyword_insertion_operator` | `MO-API2-01` |
+| `MM-APICALL` | set a keyword | `keyword_flip_operator` | `MO-API10-01` |
+| `MM-APICALL` | lift an argument out of the call | `argument_lift_operator` | `MO-API2-02` |
+| `MM-SERIALIZER` | extend an allowlist literal | `allowlist_extension_operator` | `MO-API3-01` |
+| `MM-SERIALIZER` | replace a projection | `projection_replacement_operator` | `MO-API3-03` |
+| `MM-CONSTSCALE` | scale a numeric bound | `constant_scaling_operator` | `MO-API4-01` |
+| `MM-CONFIGFLIP` | set a flag | `flag_set_operator` | `MO-API8-01` |
+| `MM-CONFIGFLIP` | force a registration guard | `guard_forcing_operator` | `MO-API9-02` |
+| `MM-CONFIGFLIP` | replace an allowlist by a wildcard | `wildcard_operator` | `MO-API8-02` |
+
+A factory mints an operator for a control the catalog does not cover from a
+selector value, with no operator class and no rewrite written for it. The
+operator below clears the `httponly` flag of a session cookie:
+
+```python
+from mutpy.operators.security.base import keyword_flip_operator
+
+CookieHttpOnlyRemoval = keyword_flip_operator(
+    'MO-LOCAL-01', 'httponly', secure_value=True, weak_value=False,
+    severity='Medium')
+```
+
+A call that sets `httponly=True` yields a mutant, a call that sets it from an
+expression is a residual site, and a call that does not name the keyword is a
+miss. `MO-API2-03`, the authentication-gate operator of the extensibility
+demonstration, is minted the same way by `decorator_removal_operator`.
+
 ---
 
 ## AST transformation per operator

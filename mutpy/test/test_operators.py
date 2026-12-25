@@ -2409,3 +2409,262 @@ class MatchedVersusAdmittedSiteTest(unittest.TestCase):
         for _ in range(2):
             list(operator.mutate(utils.create_ast('requests.get(url, verify=True)\n')))
         self.assertEqual(2, collected[(operators.TlsVerificationRemoval.name(), 'admitted')])
+
+
+class KernelFamilyFactoryTest(OperatorTestCase):
+    """Every kernel family mints an operator from a selector value alone.
+
+    The controls below are outside the catalog. Each test builds an operator
+    through a factory of ``mutpy.operators.security.base``, with no operator
+    class and no rewrite written for it, and checks the three outcomes a
+    selector separates: a mutant at an admissible site, a residual site the
+    guard declines, and a miss.
+    """
+
+    def minted(self, operator_cls, base_cls, operator_id):
+        self.assertTrue(issubclass(operator_cls, base_cls))
+        self.assertEqual(operator_id, operator_cls.name())
+        self.assertEqual([], [k for k in vars(operator_cls) if k.startswith('mutate_')])
+        return operator_cls()
+
+    def sites(self, operator_cls, source):
+        collected = collections.Counter()
+        operator = operator_cls()
+        operator.site_census = collected
+        mutants = list(operator.mutate(utils.create_ast(source)))
+        name = operator_cls.name()
+        return collected[(name, 'admitted')], collected[(name, 'residual')], len(mutants)
+
+    def test_guard_removal(self):
+        from mutpy.operators.security import base
+        op_cls = base.guard_removal_operator(
+            'MO-TEST-GUARD', lambda node: 'csrf' in ast.unparse(node.test))
+        op = self.minted(op_cls, base._GuardRemovalOperator, 'MO-TEST-GUARD')
+        self.assert_mutation(
+            'if not csrf_valid(request):' + EOL + INDENT + 'abort(400)' + EOL + 'save()',
+            ['pass' + EOL + 'save()'], operator=op)
+        self.assert_no_mutation(
+            'if not ready:' + EOL + INDENT + 'abort(400)', operator=op)
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, 'if not csrf_valid(request):' + EOL + INDENT + 'abort(400)'
+            + EOL + 'else:' + EOL + INDENT + 'save()' + EOL))
+
+    def test_keyword_insertion(self):
+        from mutpy.operators.security import base
+        op_cls = base.keyword_insertion_operator(
+            'MO-TEST-INSERT',
+            lambda node: isinstance(node.func, ast.Attribute) and node.func.attr == 'loads',
+            keyword='max_age', weak_value=None, severity='Medium')
+        op = self.minted(op_cls, base._KeywordInsertionOperator, 'MO-TEST-INSERT')
+        self.assertEqual('Medium', op_cls.severity)
+        self.assert_mutation(
+            'data = signer.loads(token)',
+            ['data = signer.loads(token, max_age=None)'], operator=op)
+        self.assert_no_mutation('data = signer.dumps(token)', operator=op)
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, 'data = signer.loads(token, max_age=3600)' + EOL))
+
+    def test_keyword_insertion_takes_a_structured_weak_value(self):
+        from mutpy.operators.security import base
+        op_cls = base.keyword_insertion_operator(
+            'MO-TEST-INSERT2',
+            lambda node: isinstance(node.func, ast.Name) and node.func.id == 'fetch',
+            keyword='policy', weak_value={'redirects': True, 'hosts': ['*']})
+        self.assert_mutation(
+            'page = fetch(url)',
+            ["page = fetch(url, policy={'redirects': True, 'hosts': ['*']})"],
+            operator=op_cls())
+
+    def test_keyword_flip(self):
+        from mutpy.operators.security import base
+        op_cls = base.keyword_flip_operator('MO-TEST-FLIP', 'httponly')
+        op = self.minted(op_cls, base._KeywordFlipOperator, 'MO-TEST-FLIP')
+        self.assert_mutation(
+            "response.set_cookie('sid', value, httponly=True)",
+            ["response.set_cookie('sid', value, httponly=False)"], operator=op)
+        self.assert_no_mutation("response.set_cookie('sid', value)", operator=op)
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, "response.set_cookie('sid', value, httponly=flag)" + EOL))
+
+    def test_keyword_flip_reads_the_secure_literal_and_not_an_equal_value(self):
+        from mutpy.operators.security import base
+        op_cls = base.keyword_flip_operator('MO-TEST-FLIP', 'httponly')
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, "response.set_cookie('sid', value, httponly=1)" + EOL))
+
+    def test_keyword_flip_between_two_strings_on_the_matched_calls(self):
+        from mutpy.operators.security import base
+        op_cls = base.keyword_flip_operator(
+            'MO-TEST-FLIP2', 'samesite', secure_value='Strict', weak_value='None',
+            matcher=lambda node: isinstance(node.func, ast.Attribute)
+            and node.func.attr == 'set_cookie')
+        self.assert_mutation(
+            "response.set_cookie('sid', value, samesite='Strict')",
+            ["response.set_cookie('sid', value, samesite='None')"], operator=op_cls())
+        self.assert_no_mutation("configure(samesite='Strict')", operator=op_cls())
+
+    def test_argument_lift(self):
+        from mutpy.operators.security import base
+        op_cls = base.argument_lift_operator(
+            'MO-TEST-LIFT',
+            lambda node: isinstance(node.func, ast.Name) and node.func.id == 'escape')
+        op = self.minted(op_cls, base._ArgumentLiftOperator, 'MO-TEST-LIFT')
+        self.assert_mutation('body = escape(comment)', ['body = comment'], operator=op)
+        self.assert_no_mutation('body = render(comment)', operator=op)
+        self.assert_no_mutation('body = escape()', operator=op)
+        self.assertEqual((0, 1, 0), self.sites(op_cls, 'body = escape(*parts)' + EOL))
+
+    def test_allowlist_extension(self):
+        from mutpy.operators.security import base
+        op_cls = base.allowlist_extension_operator(
+            'MO-TEST-ALLOW', targets={'exposed'}, additions=('token',),
+            residual=lambda node: 'audited list' if len(node.value.elts) > 3 else None)
+        op = self.minted(op_cls, base._AllowlistExtensionOperator, 'MO-TEST-ALLOW')
+        self.assert_mutation(
+            "exposed = ('id', 'name')", ["exposed = ('id', 'name', 'token')"], operator=op)
+        self.assert_no_mutation("hidden = ('id', 'name')", operator=op)
+        for declined in ("exposed = ('id', 'token')", 'exposed = []',
+                         "exposed = ('id', name)", "exposed = ('a', 'b', 'c', 'd')"):
+            self.assertEqual((0, 1, 0), self.sites(op_cls, declined + EOL), declined)
+
+    def test_projection_replacement(self):
+        from mutpy.operators.security import base
+        op_cls = base.projection_replacement_operator(
+            'MO-TEST-PROJ', projection_names={'to_view'}, raw_name='to_record')
+        op = self.minted(op_cls, base._ProjectionReplacementOperator, 'MO-TEST-PROJ')
+        self.assert_mutation(
+            'body = item.to_view()', ['body = item.to_record()'], operator=op)
+        self.assert_no_mutation('body = item.to_dto()', operator=op)
+        self.assertEqual((0, 1, 0), self.sites(op_cls, 'body = to_view(item)' + EOL))
+
+    def test_constant_scaling(self):
+        from mutpy.operators.security import base
+        op_cls = base.constant_scaling_operator(
+            'MO-TEST-SCALE', method_names={'throttle'}, factor=100)
+        op = self.minted(op_cls, base._ConstantScalingOperator, 'MO-TEST-SCALE')
+        self.assert_mutation(
+            "quota = gate.throttle('5/minute')",
+            ["quota = gate.throttle('500/minute')"], operator=op)
+        self.assert_no_mutation("quota = gate.limit('5/minute')", operator=op)
+        self.assertEqual((0, 1, 0), self.sites(op_cls, 'quota = gate.throttle(rate)' + EOL))
+
+    def test_flag_set(self):
+        from mutpy.operators.security import base
+        op_cls = base.flag_set_operator('MO-TEST-FLAG', 'TESTING')
+        op = self.minted(op_cls, base._FlagSetOperator, 'MO-TEST-FLAG')
+        self.assert_mutation('TESTING = False', ['TESTING = True'], operator=op)
+        self.assert_mutation(
+            "app.config['TESTING'] = False", ["app.config['TESTING'] = True"], operator=op)
+        self.assert_mutation('app.testing = False', ['app.testing = True'], operator=op)
+        self.assert_no_mutation('DEBUG = False', operator=op)
+        self.assertEqual((0, 1, 0), self.sites(op_cls, 'TESTING = True' + EOL))
+
+    def test_guard_forcing(self):
+        from mutpy.operators.security import base
+
+        def registers_docs(node):
+            return any(isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name)
+                       and sub.func.id == 'register_docs'
+                       for stmt in node.body for sub in ast.walk(stmt))
+        op_cls = base.guard_forcing_operator('MO-TEST-FORCE', registers_docs)
+        op = self.minted(op_cls, base._GuardForcingOperator, 'MO-TEST-FORCE')
+        self.assert_mutation(
+            'if settings.DOCS:' + EOL + INDENT + 'register_docs(app)',
+            ['if True:' + EOL + INDENT + 'register_docs(app)'], operator=op)
+        self.assert_no_mutation(
+            'if settings.DOCS:' + EOL + INDENT + 'register_api(app)', operator=op)
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, 'if True:' + EOL + INDENT + 'register_docs(app)' + EOL))
+
+    def test_wildcard_on_a_keyword(self):
+        from mutpy.operators.security import base
+        op_cls = base.wildcard_operator('MO-TEST-WILD', keyword='allowed_hosts')
+        op = self.minted(op_cls, base._WildcardOperator, 'MO-TEST-WILD')
+        self.assert_mutation(
+            "guard = TrustedHost(app, allowed_hosts=['example.org'])",
+            ["guard = TrustedHost(app, allowed_hosts=['*'])"], operator=op)
+        self.assert_no_mutation("CORS(app, origins=['example.org'])", operator=op)
+        self.assert_no_mutation(
+            "response.headers['Access-Control-Allow-Origin'] = origin", operator=op)
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, "guard = TrustedHost(app, allowed_hosts=['*'])" + EOL))
+
+    def test_wildcard_on_a_header(self):
+        from mutpy.operators.security import base
+        op_cls = base.wildcard_operator('MO-TEST-WILD2', header='Timing-Allow-Origin')
+        self.assert_mutation(
+            "response.headers['Timing-Allow-Origin'] = origin",
+            ["response.headers['Timing-Allow-Origin'] = '*'"], operator=op_cls())
+        self.assert_no_mutation("CORS(app, origins=['example.org'])", operator=op_cls())
+        self.assertEqual((0, 1, 0), self.sites(
+            op_cls, "response.headers['Timing-Allow-Origin'] = '*'" + EOL))
+
+
+class KernelFamilyResolutionTest(unittest.TestCase):
+    """Every operator resolves its visitors from the base class of its family.
+
+    The six kernel families comprise eleven rewrites, one base class apiece.
+    A catalog operator states a selector and inherits the rewrite, so none of
+    them declares a ``mutate_`` visitor of its own.
+    """
+
+    FAMILIES = {
+        'MM-GUARD': ['_GuardRemovalOperator'],
+        'MM-DECORATOR': ['_DecoratorRemovalOperator'],
+        'MM-APICALL': ['_KeywordInsertionOperator', '_KeywordFlipOperator',
+                       '_ArgumentLiftOperator'],
+        'MM-SERIALIZER': ['_AllowlistExtensionOperator',
+                          '_ProjectionReplacementOperator'],
+        'MM-CONSTSCALE': ['_ConstantScalingOperator'],
+        'MM-CONFIGFLIP': ['_FlagSetOperator', '_GuardForcingOperator',
+                          '_WildcardOperator'],
+    }
+    CATALOG = {
+        'MO-API1-01': '_GuardRemovalOperator',
+        'MO-API2-01': '_KeywordInsertionOperator',
+        'MO-API2-02': '_ArgumentLiftOperator',
+        'MO-API2-03': '_DecoratorRemovalOperator',
+        'MO-API3-01': '_AllowlistExtensionOperator',
+        'MO-API3-03': '_ProjectionReplacementOperator',
+        'MO-API4-01': '_ConstantScalingOperator',
+        'MO-API5-01': '_DecoratorRemovalOperator',
+        'MO-API6-01': '_DecoratorRemovalOperator',
+        'MO-API7-01': '_GuardRemovalOperator',
+        'MO-API8-01': '_FlagSetOperator',
+        'MO-API8-02': '_WildcardOperator',
+        'MO-API9-02': '_GuardForcingOperator',
+        'MO-API10-01': '_KeywordFlipOperator',
+    }
+
+    def operators_by_name(self):
+        every = operators.security_operators | operators.extensibility_demo_operators
+        return {cls.name(): cls for cls in every}
+
+    def test_six_families_comprise_eleven_rewrites(self):
+        from mutpy.operators.security import base
+        rewrites = [name for names in self.FAMILIES.values() for name in names]
+        self.assertEqual(6, len(self.FAMILIES))
+        self.assertEqual(11, len(rewrites))
+        for name in rewrites:
+            self.assertTrue(
+                any(k.startswith('mutate_') for k in vars(getattr(base, name))), name)
+
+    def test_each_operator_inherits_the_rewrite_of_its_family(self):
+        from mutpy.operators.security import base
+        found = self.operators_by_name()
+        self.assertEqual(sorted(self.CATALOG), sorted(found))
+        bases = {getattr(base, name) for names in self.FAMILIES.values() for name in names}
+        for operator_id, base_name in self.CATALOG.items():
+            cls = found[operator_id]
+            self.assertEqual(
+                [getattr(base, base_name)], [b for b in cls.__mro__ if b in bases], operator_id)
+
+    def test_no_operator_declares_a_visitor_of_its_own(self):
+        for operator_id, cls in self.operators_by_name().items():
+            self.assertEqual(
+                [], [k for k in vars(cls) if k.startswith('mutate_')], operator_id)
+
+    def test_every_rewrite_has_a_factory(self):
+        from mutpy.operators.security import base
+        factories = [name for name in dir(base) if name.endswith('_operator')]
+        self.assertEqual(11, len(factories))

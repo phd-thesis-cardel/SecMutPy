@@ -6,11 +6,10 @@ Each operator's specification is in the catalog reference sheets.
 import ast
 import re
 
-from mutpy.operators.base import (
-    MutationOperator, MutationResign, ResidualSiteResign,
-)
 from mutpy.operators.security import profiles
-from mutpy.operators.security.base import _DecoratorRemovalOperator
+from mutpy.operators.security.base import (
+    _DecoratorRemovalOperator, _GuardRemovalOperator,
+)
 
 # The closed lists the selectors read (abort codes, denial exceptions,
 # denial status prefixes, principal expressions, ownership tokens, role
@@ -312,7 +311,7 @@ def _is_ownership_predicate(test):
             or _compares_principal_with_resource(test))
 
 
-class BrokenObjectLevelAuthorization(MutationOperator):
+class BrokenObjectLevelAuthorization(_GuardRemovalOperator):
     """MO-API1-01 — remove an object-level ownership guard.
 
     OWASP API1:2023 (BOLA). Code construct: MM-GUARD (predicate/guard
@@ -332,18 +331,9 @@ class BrokenObjectLevelAuthorization(MutationOperator):
     severity = 'Critical'
     cvss_base_score = 9.1
 
-    def mutate_If(self, node):
-        # Matcher first, residual guard second, so that a conditional carrying
-        # an ``else`` is only counted as a residual site when it is in fact an
-        # ownership guard. Reversing the two would report every ``if/else`` in
-        # the subject as a site this operator declined.
-        if not any(_is_denial(stmt, node.test) for stmt in node.body):
-            raise MutationResign()
-        if not _is_ownership_predicate(node.test):
-            raise MutationResign()
-        if node.orelse:
-            raise ResidualSiteResign()
-        return ast.copy_location(ast.Pass(), node)
+    def matches(self, node):
+        return (any(_is_denial(stmt, node.test) for stmt in node.body)
+                and _is_ownership_predicate(node.test))
 
     @classmethod
     def name(cls):

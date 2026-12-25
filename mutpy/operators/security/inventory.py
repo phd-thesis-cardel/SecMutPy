@@ -2,9 +2,7 @@
 
 import ast
 
-from mutpy.operators.base import (
-    MutationOperator, MutationResign, ResidualSiteResign,
-)
+from mutpy.operators.security.base import _GuardForcingOperator
 
 
 def _registers_debug(body):
@@ -19,7 +17,7 @@ def _registers_debug(body):
     return False
 
 
-class DebugEndpointExposure(MutationOperator):
+class DebugEndpointExposure(_GuardForcingOperator):
     """MO-API9-02 — register debug endpoints unconditionally.
 
     OWASP API9:2023 (Improper Inventory Management). Code construct:
@@ -30,20 +28,8 @@ class DebugEndpointExposure(MutationOperator):
     severity = 'Critical'
     cvss_base_score = 9.1
 
-    def mutate_If(self, node):
-        # Matcher first: only a guard that registers debug routes is a site of
-        # this operator, so a conditional already reading ``True`` counts as a
-        # residual site rather than a miss.
-        if not _registers_debug(node.body):
-            raise MutationResign()
-        if isinstance(node.test, ast.Constant) and node.test.value is True:
-            raise ResidualSiteResign()
-        new_node = ast.If(
-            test=ast.Constant(value=True),
-            body=node.body,
-            orelse=node.orelse,
-        )
-        return ast.fix_missing_locations(ast.copy_location(new_node, node))
+    def matches(self, node):
+        return _registers_debug(node.body)
 
     @classmethod
     def name(cls):

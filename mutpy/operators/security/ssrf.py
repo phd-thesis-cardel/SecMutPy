@@ -3,9 +3,7 @@
 import ast
 import re
 
-from mutpy.operators.base import (
-    MutationOperator, MutationResign, ResidualSiteResign,
-)
+from mutpy.operators.security.base import _GuardRemovalOperator
 
 
 def _has_raise_or_abort(body):
@@ -111,7 +109,7 @@ def _is_url_prefix_guard(node):
     return name is not None and rejects and _reaches_outbound_call(node, name)
 
 
-class UrlSchemeValidationRemoval(MutationOperator):
+class UrlSchemeValidationRemoval(_GuardRemovalOperator):
     """MO-API7-01 — remove a URL validation guard.
 
     OWASP API7:2023 (SSRF). Code construct: MM-GUARD (predicate/guard
@@ -126,15 +124,9 @@ class UrlSchemeValidationRemoval(MutationOperator):
     severity = 'Critical'
     cvss_base_score = 9.1
 
-    def mutate_If(self, node):
-        # Matcher first, residual guard second: an ``if/else`` that is not a
-        # URL check is a miss, not a site this operator declined.
-        if not ((_mentions_scheme(node.test) and _has_raise_or_abort(node.body))
-                or _is_url_prefix_guard(node)):
-            raise MutationResign()
-        if node.orelse:
-            raise ResidualSiteResign()
-        return ast.copy_location(ast.Pass(), node)
+    def matches(self, node):
+        return ((_mentions_scheme(node.test) and _has_raise_or_abort(node.body))
+                or _is_url_prefix_guard(node))
 
     @classmethod
     def name(cls):

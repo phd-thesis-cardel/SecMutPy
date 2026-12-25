@@ -2,6 +2,28 @@
 
 All notable changes of SecMutPy against MutPy 0.6.1 are documented in this file.
 
+## [1.1.0] (2026-12-25)
+
+### Changed: every kernel family resolves its visitor from a shared base
+
+- **`mutpy/operators/security/base.py`**: the module holds one base class for
+  each of the eleven rewrites of the six kernel families, and one factory per
+  rewrite that mints an operator from a selector value. Until this version
+  only `MM-DECORATOR` had both; the operators of the other five families each
+  declared their own visitor.
+- **`mutpy/operators/security/*.py`**: the thirteen first-order operators
+  state a selector and inherit the rewrite. None declares a `mutate_` visitor.
+- The change is a refactoring. On the ten open-source subjects, the seven
+  controlled subjects and the engine's fixtures, read under their selector
+  profiles, the fourteen operators produce the same mutants at the same sites
+  and decline the same residual sites as version 1.0.0: 1,306 mutants and
+  1,255 residual sites over 4,512 source files.
+- **`mutpy/test/test_operators.py`**: `KernelFamilyFactoryTest` mints one
+  operator per rewrite for a control outside the catalog and checks a mutant,
+  a residual site and a miss; `KernelFamilyResolutionTest` checks that each
+  operator inherits the base class of its family and declares no visitor.
+- **`docs/operators.md`**: the table of families, rewrites and factories.
+
 ## [1.0.0] (2026-12-25)
 
 First public release under the name SecMutPy. The distribution is renamed from
