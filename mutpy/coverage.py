@@ -55,6 +55,13 @@ class AbstractCoverageNodeTransformer(ast.NodeTransformer):
         coverage_node = utils.create_ast('{}.update({})'.format(COVERAGE_SET_NAME, repr(markers))).body[0]
         coverage_node.lineno = node.lineno
         coverage_node.col_offset = node.col_offset
+        end_lineno = getattr(node, 'end_lineno', node.lineno)
+        end_col_offset = getattr(node, 'end_col_offset', node.col_offset)
+        for descendant in ast.walk(coverage_node):
+            descendant.lineno = node.lineno
+            descendant.col_offset = node.col_offset
+            descendant.end_lineno = end_lineno
+            descendant.end_col_offset = end_col_offset
         return coverage_node
 
     def is_future_statement(self, node):

@@ -1,0 +1,90 @@
+name: "OWASP API Security Mutation Testing"
+description: "Run MutPy with the OWASP API Security Top 10 mutation operators against a Python project's own test suite."
+author: "Carlos A. Delgado S."
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  target:
+    description: "Module or package to mutate (mut.py --target)."
+    required: true
+  unit-test:
+    description: "Test module/package expected to kill the mutants (mut.py --unit-test)."
+    required: true
+  runner:
+    description: "Test runner: pytest or unittest."
+    required: false
+    default: "pytest"
+  python-version:
+    description: "Python version to set up on the runner."
+    required: false
+    default: "3.12"
+  install:
+    description: "Shell command that installs the project under test and its dependencies."
+    required: false
+    default: "pip install -r requirements.txt"
+  extra-args:
+    description: "Extra arguments passed verbatim to mut.py (e.g. --operator MO-API7-01)."
+    required: false
+    default: ""
+  report-dir:
+    description: "Directory where metrics.{md,json} are written."
+    required: false
+    default: "mutation-report"
+  threshold:
+    description: "Fail the job if the mutation score (percent) is below this value. Empty disables the gate."
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install MutPy runtime and test runner
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install PyYAML Jinja2 termcolor
+        if [ "${{ inputs.runner }}" = "pytest" ]; then python -m pip install pytest; fi
+
+    - name: Install project under test
+      shell: bash
+      run: ${{ inputs.install }}
+
+    - name: Run security mutation testing
+      shell: bash
+      run: |
+        mkdir -p "${{ inputs.report-dir }}"
+        # The engine runs from the checked-out source of the action.
+        PYTHONPATH="${{ github.action_path }}:${PYTHONPATH:-}" \
+          python "${{ github.action_path }}/bin/mut.py" \
+            --target "${{ inputs.target }}" \
+            --unit-test "${{ inputs.unit-test }}" \
+            --runner "${{ inputs.runner }}" -s \
+            --report-metrics "${{ inputs.report-dir }}/metrics" \
+            ${{ inputs.extra-args }}
+
+    - name: Write job summary
+      if: always()
+      shell: bash
+      run: |
+        J="${{ inputs.report-dir }}/metrics.json"
+        [ -f "$J" ] && python "${{ github.action_path }}/ci/summary.py" "$J" >> "$GITHUB_STEP_SUMMARY" || true
+
+    - name: Upload mutation report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: mutation-report
+        path: ${{ inputs.report-dir }}/metrics.*
+        if-no-files-found: warn
+
+    - name: Threshold gate
+      if: ${{ inputs.threshold != '' }}
+      shell: bash
+      run: python "${{ github.action_path }}/ci/gate.py" "${{ inputs.report-dir }}/metrics.json" "${{ inputs.threshold }}"

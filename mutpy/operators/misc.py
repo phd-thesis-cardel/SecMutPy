@@ -26,23 +26,25 @@ class ConstantReplacement(MutationOperator):
     FIRST_CONST_STRING = 'mutpy'
     SECOND_CONST_STRING = 'python'
 
-    def mutate_Num(self, node):
-        return ast.Num(n=node.n + 1)
+    def mutate_Constant_num(self, node):
+        if not isinstance(node.value, (int, float, complex)) or isinstance(node.value, bool):
+            raise MutationResign()
+        return ast.Constant(value=node.value + 1)
 
-    def mutate_Str(self, node):
-        if utils.is_docstring(node):
+    def mutate_Constant_str(self, node):
+        if not isinstance(node.value, str) or utils.is_docstring(node):
             raise MutationResign()
 
-        if node.s != self.FIRST_CONST_STRING:
-            return ast.Str(s=self.FIRST_CONST_STRING)
+        if node.value != self.FIRST_CONST_STRING:
+            return ast.Constant(value=self.FIRST_CONST_STRING)
         else:
-            return ast.Str(s=self.SECOND_CONST_STRING)
+            return ast.Constant(value=self.SECOND_CONST_STRING)
 
-    def mutate_Str_empty(self, node):
-        if not node.s or utils.is_docstring(node):
+    def mutate_Constant_str_empty(self, node):
+        if not isinstance(node.value, str) or not node.value or utils.is_docstring(node):
             raise MutationResign()
 
-        return ast.Str(s='')
+        return ast.Constant(value='')
 
     @classmethod
     def name(cls):

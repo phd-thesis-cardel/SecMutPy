@@ -1,0 +1,16 @@
+MutPy
+Copyright 2011-2019 Konrad Hałas
+
+This product includes software developed by Konrad Hałas as the upstream
+MutPy project (https://github.com/mutpy/mutpy), released under the Apache
+License, Version 2.0.
+
+Modifications and additions in SecMutPy
+Copyright 2026 Carlos A. Delgado S.
+
+SecMutPy brings the tool up to date with modern CPython (3.12 through 3.14)
+and adds a package of security mutation operators derived from the OWASP API
+Security Top 10 (2023), together with the accompanying security oracle and
+metrics report. Those additions are likewise licensed under the Apache
+License, Version 2.0. See the LICENSE file for the full terms and the
+Changelog for the list of changes against the 0.6.1 upstream release.

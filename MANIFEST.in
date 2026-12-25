@@ -1,2 +1,6 @@
+include LICENSE
+include NOTICE
+include README.rst
+include Changelog.md
 include requirements/*
 include mutpy/templates/*

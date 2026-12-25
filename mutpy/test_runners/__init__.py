@@ -2,9 +2,8 @@ from .unittest_runner import UnittestTestRunner
 
 
 def pytest_installed():
-    import importlib
-    pytest_loader = importlib.find_loader('pytest')
-    return pytest_loader is not None
+    import importlib.util
+    return importlib.util.find_spec('pytest') is not None
 
 
 class TestRunnerNotInstalledException(Exception):
@@ -19,5 +18,7 @@ def __pytest_not_installed(*args, **kwargs):
 
 if pytest_installed():
     from .pytest_runner import PytestTestRunner
+    from .pytest_subprocess_runner import PytestSubprocessTestRunner
 else:
     PytestTestRunner = __pytest_not_installed
+    PytestSubprocessTestRunner = __pytest_not_installed

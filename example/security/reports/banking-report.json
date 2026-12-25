@@ -1,0 +1,174 @@
+{
+  "meta": {
+    "generated_at": "2026-04-29T16:25:18.673501+00:00",
+    "targets": [
+      "example.security.app"
+    ],
+    "tests": [
+      "example.security.tests.test_security"
+    ],
+    "number_of_tests": 17,
+    "duration_seconds": 0.7216448783874512
+  },
+  "summary": {
+    "total_mutants": 17,
+    "killed": 17,
+    "survived": 0,
+    "incompetent": 0,
+    "timeout": 0,
+    "covered_nodes": 0,
+    "all_nodes": 0,
+    "mutation_score_percent": 100.0,
+    "weighted_mutation_score_percent": 100.0,
+    "owasp_coverage_breadth": {
+      "covered_categories": [
+        1,
+        2,
+        4,
+        5,
+        8
+      ],
+      "covered_count": 5,
+      "total_categories": 10,
+      "ratio": 0.5
+    }
+  },
+  "per_operator": [
+    {
+      "operator": "MO-API1-01",
+      "severity": "High",
+      "severity_weight": 7,
+      "total": 7,
+      "killed": 7,
+      "survived": 0,
+      "incompetent": 0,
+      "timeout": 0,
+      "kill_rate_percent": 100.0,
+      "mean_time_seconds": 0.0125
+    },
+    {
+      "operator": "MO-API2-01",
+      "severity": "Critical",
+      "severity_weight": 10,
+      "total": 4,
+      "killed": 4,
+      "survived": 0,
+      "incompetent": 0,
+      "timeout": 0,
+      "kill_rate_percent": 100.0,
+      "mean_time_seconds": 0.0121
+    },
+    {
+      "operator": "MO-API4-01",
+      "severity": "Medium",
+      "severity_weight": 4,
+      "total": 1,
+      "killed": 1,
+      "survived": 0,
+      "incompetent": 0,
+      "timeout": 0,
+      "kill_rate_percent": 100.0,
+      "mean_time_seconds": 0.0108
+    },
+    {
+      "operator": "MO-API5-01",
+      "severity": "High",
+      "severity_weight": 7,
+      "total": 1,
+      "killed": 1,
+      "survived": 0,
+      "incompetent": 0,
+      "timeout": 0,
+      "kill_rate_percent": 100.0,
+      "mean_time_seconds": 0.0124
+    },
+    {
+      "operator": "MO-API8-01",
+      "severity": "High",
+      "severity_weight": 7,
+      "total": 4,
+      "killed": 4,
+      "survived": 0,
+      "incompetent": 0,
+      "timeout": 0,
+      "kill_rate_percent": 100.0,
+      "mean_time_seconds": 0.0117
+    }
+  ],
+  "per_module": [
+    {
+      "module": "example.security.app",
+      "total": 17,
+      "killed": 17,
+      "survived": 0,
+      "incompetent": 0,
+      "timeout": 0,
+      "kill_rate_percent": 100.0
+    }
+  ],
+  "per_owasp_category": [
+    {
+      "category": "API1",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "total": 7,
+      "killed": 7,
+      "incompetent": 0,
+      "kill_rate_percent": 100.0
+    },
+    {
+      "category": "API2",
+      "operators": [
+        "MO-API2-01"
+      ],
+      "total": 4,
+      "killed": 4,
+      "incompetent": 0,
+      "kill_rate_percent": 100.0
+    },
+    {
+      "category": "API4",
+      "operators": [
+        "MO-API4-01"
+      ],
+      "total": 1,
+      "killed": 1,
+      "incompetent": 0,
+      "kill_rate_percent": 100.0
+    },
+    {
+      "category": "API5",
+      "operators": [
+        "MO-API5-01"
+      ],
+      "total": 1,
+      "killed": 1,
+      "incompetent": 0,
+      "kill_rate_percent": 100.0
+    },
+    {
+      "category": "API8",
+      "operators": [
+        "MO-API8-01"
+      ],
+      "total": 4,
+      "killed": 4,
+      "incompetent": 0,
+      "kill_rate_percent": 100.0
+    }
+  ],
+  "surviving_mutants": [],
+  "test_effectiveness": [
+    {
+      "test": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "mutants_killed": 17
+    }
+  ],
+  "cost": {
+    "total_duration_seconds": 0.7216448783874512,
+    "mean_time_per_mutant_seconds": 0.0121,
+    "median_time_per_mutant_seconds": 0.0122,
+    "max_time_per_mutant_seconds": 0.0134
+  }
+}

@@ -9,6 +9,26 @@ class MutationResign(Exception):
     pass
 
 
+class ResidualSiteResign(MutationResign):
+    """Raised when the matcher fires at a site but the residual guard declines it.
+
+    The framework reads an operator as a kernel family paired with a selector,
+    and the selector as a triple of a control denotation, a matcher and a
+    residual guard. Matched sites and admissible sites are therefore different
+    quantities: applicability counts the first, mutant yield the second, and a
+    site the matcher finds and the guard declines is a *residual site* that
+    belongs to neither the mutants nor the misses.
+
+    The engine could not tell the two apart, because every rejection left a
+    visitor through one undifferentiated ``MutationResign``. Subclassing it
+    keeps that behavior exactly, since existing handlers catch the base class,
+    while letting the applicability pass count residual sites separately.
+    Raise this only where an operator declines a site it recognizes; a site
+    that does not exhibit the operator's pattern at all is a plain
+    ``MutationResign``.
+    """
+
+
 class Mutation:
     def __init__(self, operator, node, visitor=None):
         self.operator = operator
@@ -27,6 +47,37 @@ def copy_node(mutate):
 
 
 class MutationOperator:
+    #: Optional ``{(operator_name, kind): count}`` mapping filled during a run.
+    #: ``kind`` is ``'admitted'`` for a site that yielded a mutant and
+    #: ``'residual'`` for one the matcher found and the residual guard
+    #: declined. Their sum is the matched-site count, so applicability and
+    #: mutant yield can be reported in separate columns. Left ``None`` during
+    #: an ordinary mutation run, where the bookkeeping would be dead weight.
+    site_census = None
+
+    #: Optional set of site identities already counted in ``site_census``.
+    #: A composition walks the module once per intermediate mutant, and each
+    #: walk meets the same first-order sites again; without this set the
+    #: census counted a site once per walk. ``None`` keeps the plain counting
+    #: that callers holding only a ``Counter`` rely on.
+    site_census_seen = None
+
+    def site_identity(self, kind, node, visitor_name):
+        return (self.__class__.name(), kind, type(node).__name__,
+                getattr(node, 'lineno', None), getattr(node, 'col_offset', None),
+                getattr(node, 'end_lineno', None), getattr(node, 'end_col_offset', None),
+                visitor_name)
+
+    def count_site(self, kind, node=None, visitor_name=None):
+        if self.site_census is None:
+            return
+        if self.site_census_seen is not None:
+            key = self.site_identity(kind, node, visitor_name)
+            if key in self.site_census_seen:
+                return
+            self.site_census_seen.add(key)
+        self.site_census[(self.__class__.name(), kind)] += 1
+
     def mutate(self, node, to_mutate=None, sampler=None, coverage_injector=None, module=None, only_mutation=None):
         self.to_mutate = to_mutate
         self.sampler = sampler
@@ -43,28 +94,35 @@ class MutationOperator:
             return
         self.fix_lineno(node)
         visitors = self.find_visitors(node)
-        if visitors:
-            for visitor in visitors:
-                try:
-                    if self.sampler and not self.sampler.is_mutation_time():
-                        raise MutationResign
-                    if self.only_mutation and \
-                            (self.only_mutation.node != node or self.only_mutation.visitor != visitor.__name__):
-                        raise MutationResign
-                    new_node = visitor(node)
-                    self.visitor = visitor.__name__
-                    self.current_node = node
-                    self.fix_node_internals(node, new_node)
-                    ast.fix_missing_locations(new_node)
-                    yield new_node
-                except MutationResign:
-                    pass
-                finally:
-                    for new_node in self.generic_visit(node):
-                        yield new_node
-        else:
-            for new_node in self.generic_visit(node):
+        for visitor in visitors:
+            try:
+                if self.sampler and not self.sampler.is_mutation_time():
+                    raise MutationResign
+                if self.only_mutation and \
+                        (self.only_mutation.node != node or self.only_mutation.visitor != visitor.__name__):
+                    raise MutationResign
+                new_node = visitor(node)
+                self.visitor = visitor.__name__
+                self.current_node = node
+                self.fix_node_internals(node, new_node)
+                ast.fix_missing_locations(new_node)
+                self.count_site('admitted', node, visitor.__name__)
                 yield new_node
+            except ResidualSiteResign:
+                # Must precede the base class: a residual site is a matched
+                # site the guard declined, and folding it into the plain
+                # resign is what made applicability unmeasurable.
+                self.count_site('residual', node, visitor.__name__)
+            except MutationResign:
+                pass
+        # The children are traversed once, after every visitor of this node has
+        # run. Traversing them inside the visitor loop, as a ``finally`` clause
+        # once did, re-walked the whole subtree once per visitor: a node with
+        # k visitors yielded every mutation below it k times. That stayed
+        # invisible while each node type had a single visitor, and surfaced when
+        # the decorator operators began exposing one visitor per occurrence.
+        for new_node in self.generic_visit(node):
+            yield new_node
 
     def generic_visit(self, node):
         for field, old_value in ast.iter_fields(node):
@@ -129,7 +187,7 @@ class MutationOperator:
         return self.getattrs_like(method_prefix)
 
     def getattrs_like(ob, attr_like):
-        pattern = re.compile(attr_like + "($|(_\w+)+$)")
+        pattern = re.compile(attr_like + r"($|(_\w+)+$)")
         return [getattr(ob, attr) for attr in dir(ob) if pattern.match(attr)]
 
     def set_lineno(self, node, lineno):

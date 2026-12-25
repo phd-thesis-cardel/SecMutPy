@@ -1,0 +1,275 @@
+name: Quality
+
+# Build -> tests -> SonarQube (in a container) -> Codacy (in a container).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  # 1) Compile / build.
+  build:
+    name: Build (compile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/production.txt
+          pip install -e .
+      - name: Byte-compile the package
+        run: python -m compileall -q mutpy bin
+
+  # 2) Run the test suite with coverage (coverage.xml feeds SonarQube).
+  test:
+    name: Tests + coverage
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/production.txt
+          pip install -e . pytest coverage
+      - name: Run unit tests with coverage
+        run: |
+          # --source=mutpy scopes coverage to the package (excludes the
+          # synthetic 'mutant' module MutPy exec()s); -i ignores any
+          # residual "no source" entries so xml/report do not fail.
+          coverage run --source=mutpy -m unittest discover -s mutpy/test
+          coverage xml -i -o coverage.xml
+          {
+            echo '### Coverage'
+            echo '```'
+            coverage report -i
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage
+          path: coverage.xml
+
+  # 3) SonarQube running in a service container + scanner container; the
+  #    measures report is fetched from the server and uploaded as an artifact.
+  sonarqube:
+    name: SonarQube (container)
+    needs: test
+    runs-on: ubuntu-latest
+    services:
+      sonarqube:
+        image: sonarqube:community
+        ports:
+          - 9000:9000
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # full history for SonarQube blame/SCM
+      - name: Download coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - name: Wait for SonarQube to be UP
+        run: |
+          for i in $(seq 1 60); do
+            if curl -s -u admin:admin http://localhost:9000/api/system/status | grep -q '"status":"UP"'; then
+              echo "SonarQube is UP"; exit 0
+            fi
+            echo "waiting for SonarQube ($i)..."; sleep 5
+          done
+          echo "SonarQube did not start in time"; exit 1
+      - name: Rotate default password and create a token
+        id: sonar
+        run: |
+          # SonarQube forces changing the default admin password on first use.
+          curl -s -u admin:admin -X POST \
+            "http://localhost:9000/api/users/change_password?login=admin&previousPassword=admin&password=Sonar_ci_2026!" || true
+          TOKEN=$(curl -s -u admin:Sonar_ci_2026! -X POST \
+            "http://localhost:9000/api/user_tokens/generate?name=ci-$RANDOM" \
+            | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+      - name: Run sonar-scanner (container)
+        run: |
+          docker run --rm --network host \
+            -e SONAR_HOST_URL="http://localhost:9000" \
+            -e SONAR_TOKEN="${{ steps.sonar.outputs.token }}" \
+            -v "$PWD:/usr/src" \
+            sonarsource/sonar-scanner-cli:latest \
+            -Dsonar.projectKey=mutpy \
+            -Dsonar.projectName=mutpy \
+            -Dsonar.sources=mutpy \
+            -Dsonar.tests=mutpy/test \
+            -Dsonar.exclusions=mutpy/test/** \
+            -Dsonar.python.version=3.12 \
+            -Dsonar.python.coverage.reportPaths=coverage.xml
+      - name: Fetch SonarQube dashboard data
+        run: |
+          set +e   # this step inherits `bash -e`; do not abort on a soft miss
+          mkdir -p sonar
+          AUTH='-u admin:Sonar_ci_2026!'
+          BASE='http://localhost:9000/api'
+          # Full set of dashboard metrics (overview cards + per-file table).
+          METRICS='ncloc,lines,files,functions,classes,statements,complexity,cognitive_complexity,comment_lines_density,duplicated_lines_density,duplicated_blocks,coverage,line_coverage,branch_coverage,uncovered_lines,tests,test_failures,test_errors,skipped_tests,bugs,reliability_rating,vulnerabilities,security_rating,security_hotspots,security_review_rating,code_smells,sqale_index,sqale_rating,sqale_debt_ratio'
+          # The scanner submits the analysis asynchronously; the project has
+          # no measures until the Compute Engine (CE) task finishes. Resolve
+          # the CE task id from report-task.txt; if that is unavailable, fall
+          # back to the project's most recent task in ce/activity.
+          echo "----- report-task.txt -----"
+          cat .scannerwork/report-task.txt 2>/dev/null || echo "(missing)"
+          CE_TASK_ID=$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt 2>/dev/null)
+          echo "CE task id: ${CE_TASK_ID:-<none>}"
+          for i in $(seq 1 60); do
+            if [ -n "$CE_TASK_ID" ]; then
+              ST=$(curl -s $AUTH "$BASE/ce/task?id=$CE_TASK_ID" | jq -r '.task.status // "PENDING"')
+            else
+              ST=$(curl -s $AUTH "$BASE/ce/activity?component=mutpy&ps=1" | jq -r '.tasks[0].status // "PENDING"')
+            fi
+            echo "CE status ($i): $ST"
+            case "$ST" in
+              SUCCESS) break ;;
+              FAILED|CANCELED) echo "CE task did not succeed"; break ;;
+            esac
+            sleep 5
+          done
+          # Even after SUCCESS the measures can lag a beat; poll until the
+          # measures array is non-empty (an empty array still contains the
+          # literal "measures", so a substring check is not enough).
+          for i in $(seq 1 12); do
+            curl -s $AUTH "$BASE/measures/component?component=mutpy&metricKeys=$METRICS" -o sonar/measures.json
+            if jq -e '.component.measures | length > 0' sonar/measures.json >/dev/null 2>&1; then break; fi
+            echo "measures still empty ($i)..."; sleep 5
+          done
+          # Quality gate status (pass/fail + per-condition thresholds).
+          curl -s $AUTH "$BASE/qualitygates/project_status?projectKey=mutpy" -o sonar/qualitygate.json || echo '{}' > sonar/qualitygate.json
+          # All open issues with full detail (severity, type, effort, tags, rule).
+          curl -s $AUTH "$BASE/issues/search?componentKeys=mutpy&ps=500&resolved=false&additionalFields=rules,comments&s=SEVERITY&asc=false" -o sonar/issues.json || echo '{}' > sonar/issues.json
+          # Security hotspots.
+          curl -s $AUTH "$BASE/hotspots/search?projectKey=mutpy&ps=500" -o sonar/hotspots.json || echo '{}' > sonar/hotspots.json
+          # Per-file measures (component tree, leaves only).
+          curl -s $AUTH "$BASE/measures/component_tree?component=mutpy&metricKeys=ncloc,bugs,vulnerabilities,code_smells,security_hotspots,coverage,duplicated_lines_density,complexity&qualifier=FIL&strategy=leaves&ps=500" -o sonar/tree.json || echo '{}' > sonar/tree.json
+          # Source snippet around each issue (capped at 100 calls).
+          echo '{}' > sonar/snippets.json
+          KEYS=$(jq -r '.issues[].key' sonar/issues.json 2>/dev/null | head -n 100)
+          echo '{' > sonar/snippets.json
+          first=1
+          for k in $KEYS; do
+            snip=$(curl -s $AUTH "$BASE/sources/issue_snippets?issueKey=$k")
+            if [ -n "$snip" ]; then
+              if [ $first -eq 0 ]; then echo ',' >> sonar/snippets.json; fi
+              printf '%s' "\"$k\": $snip" >> sonar/snippets.json
+              first=0
+            fi
+          done
+          echo '}' >> sonar/snippets.json
+          echo "----- SonarQube measures -----"; cat sonar/measures.json; echo
+      - name: Build SonarQube HTML report
+        if: always()
+        run: |
+          python3 .github/scripts/sonar_html_report.py sonar sonar-report.html || \
+            echo "<html><body><h1>SonarQube report unavailable</h1></body></html>" > sonar-report.html
+      - name: Publish SonarQube report to the run summary
+        if: always()
+        run: |
+          {
+            echo "### SonarQube report"
+            echo ""
+            echo "| Metric | Value |"
+            echo "| --- | --- |"
+            jq -r '.component.measures[] | "| \(.metric) | \(.value) |"' sonar/measures.json 2>/dev/null \
+              || echo "| (no measures available) | - |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload SonarQube report
+        uses: actions/upload-artifact@v5
+        with:
+          name: sonarqube-report
+          path: |
+            sonar-report.html
+            sonar/
+          if-no-files-found: warn
+
+  # 4) Codacy analysis. The dashboard is fed by the same analyzers Codacy
+  #    runs for Python (pylint + bandit) executed natively, which is robust
+  #    on the runner; the Codacy CLI container is attempted best-effort to
+  #    also emit a SARIF for GitHub code scanning.
+  codacy:
+    name: Codacy / static analysis (container)
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install analyzers
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/production.txt || true
+          pip install -e . || true
+          pip install pylint bandit
+      - name: Run pylint + bandit (dashboard data)
+        run: |
+          mkdir -p codacy
+          # --exit-zero so a non-clean codebase does not fail the job; the
+          # findings are what we render.
+          pylint mutpy bin --output-format=json --exit-zero > codacy/pylint.json \
+            || echo '[]' > codacy/pylint.json
+          bandit -r mutpy bin -f json -o codacy/bandit.json || true
+          [ -s codacy/bandit.json ] || echo '{"results":[]}' > codacy/bandit.json
+          echo "pylint.json : $(wc -c < codacy/pylint.json) bytes"
+          echo "bandit.json : $(wc -c < codacy/bandit.json) bytes"
+          # Human-readable fallback for the run summary.
+          pylint mutpy bin --exit-zero | tee codacy-result.txt || true
+      - name: Run Codacy Analysis CLI (best-effort SARIF)
+        continue-on-error: true
+        run: |
+          docker run --rm \
+            -v "$PWD":/src \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -e CODACY_CODE="$PWD" \
+            codacy/codacy-analysis-cli:latest \
+            analyze --directory /src --tool pylint --format sarif \
+                    --output /src/codacy-results.sarif --allow-network || true
+      - name: Build Codacy HTML report
+        if: always()
+        run: |
+          python3 .github/scripts/codacy_html_report.py \
+            codacy codacy-result.txt codacy-report.html || \
+            echo "<html><body><h1>Codacy report unavailable</h1></body></html>" > codacy-report.html
+      - name: Publish Codacy result to the run summary
+        if: always()
+        run: |
+          {
+            echo "### Static analysis (pylint + bandit)"
+            echo '```'
+            sed -n '1,200p' codacy-result.txt 2>/dev/null || echo "(no output)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Codacy SARIF to code scanning
+        if: ${{ hashFiles('codacy-results.sarif') != '' }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: codacy-results.sarif
+          category: codacy
+      - name: Upload Codacy results
+        uses: actions/upload-artifact@v5
+        with:
+          name: codacy-results
+          path: |
+            codacy-report.html
+            codacy-results.sarif
+            codacy/
+            codacy-result.txt
+          if-no-files-found: warn

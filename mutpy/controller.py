@@ -1,3 +1,5 @@
+import collections
+import itertools
 import random
 import sys
 import time
@@ -49,7 +51,8 @@ class MutationScore:
 class MutationController(views.ViewNotifier):
 
     def __init__(self, runner_cls, target_loader, test_loader, views, mutant_generator,
-                 timeout_factor=5, disable_stdout=False, mutate_covered=False, mutation_number=None):
+                 timeout_factor=5, disable_stdout=False, mutate_covered=False, mutation_number=None,
+                 failfast=True):
         super().__init__(views)
         self.target_loader = target_loader
         self.test_loader = test_loader
@@ -58,6 +61,11 @@ class MutationController(views.ViewNotifier):
         self.stdout_manager = utils.StdoutManager(disable_stdout)
         self.mutation_number = mutation_number
         self.runner = runner_cls(self.test_loader, self.timeout_factor, self.stdout_manager, mutate_covered)
+        # Propagate failfast as a runner attribute; the unittest runner
+        # consults it when building its TestSuite. Disabling failfast
+        # makes the runner collect every failing test per mutant — the
+        # full pass/fail vector required by ``DuplicateScreeningView``.
+        self.runner.failfast = failfast
 
     def run(self):
         self.notify_initialize(self.target_loader.names, self.test_loader.names)
@@ -117,11 +125,16 @@ class MutationController(views.ViewNotifier):
                 self.score.inc_incompetent()
                 continue
             self.notify_mutation(mutation_number, mutations, target_module, mutant_ast)
-            mutant_module = self.create_mutant_module(target_module, mutant_ast)
-            if mutant_module:
-                self.run_tests_with_mutant(total_duration, mutant_module, mutations, coverage_result)
+            if getattr(self.runner, 'isolated', False):
+                result, duration = self.runner.run_tests_with_mutant_isolated(
+                    target_module, mutant_ast, mutations, total_duration)
+                self.update_score_and_notify_views(result, duration)
             else:
-                self.score.inc_incompetent()
+                mutant_module = self.create_mutant_module(target_module, mutant_ast)
+                if mutant_module:
+                    self.run_tests_with_mutant(total_duration, mutant_module, mutations, coverage_result)
+                else:
+                    self.score.inc_incompetent()
 
     def inject_coverage(self, target_ast, target_module):
         return self.runner.inject_coverage(target_ast, target_module)
@@ -170,7 +183,13 @@ class MutationController(views.ViewNotifier):
         self.score.inc_survived()
 
     def update_killed_mutant(self, result, duration):
-        self.notify_killed(duration, result.killer, result.exception_traceback, result.tests_run)
+        self.notify_killed(
+            duration,
+            result.killer,
+            result.exception_traceback,
+            result.tests_run,
+            all_killers=getattr(result, 'all_killers', None),
+        )
         self.score.inc_killed()
 
 
@@ -337,3 +356,72 @@ class HighOrderMutator(FirstOrderMutator):
             except StopIteration:
                 continue
             assert False, 'too many mutations!'
+
+
+class CompositionHOMStrategy(HOMStrategy):
+    """Take one mutation from each constituent operator, at distinct sites.
+
+    The catalog composes a cross-cutting operator from first-order operators
+    applied to *disjoint sites*, which is a weaker condition than the generic
+    higher-order rule of :meth:`HOMStrategy.remove_bad_mutations`. That rule
+    refuses to combine a node with any node in its subtree, because two
+    arbitrary mutations may rewrite the same syntax. The constituents of a
+    catalog composition each target a different code construct, so a decorator
+    and a guard inside the handler it decorates are two distinct sites even
+    though one encloses the other. Applying the generic rule here would leave
+    every authorization-stack composition ungenerated, since that is precisely
+    the shape it forbids.
+
+    A compound is emitted for each way of choosing one site per constituent,
+    so a subject that does not present every constituent yields nothing rather
+    than a lower-order mutant under the composition's name.
+    """
+
+    name = 'COMPOSITION'
+
+    def generate(self, mutations):
+        groups = collections.OrderedDict()
+        for mutation in mutations:
+            groups.setdefault(mutation.operator, []).append(mutation)
+        if len(groups) < self.order:
+            return
+        for combination in itertools.product(*groups.values()):
+            nodes = [id(mutation.node) for mutation in combination]
+            if len(set(nodes)) == len(nodes):
+                yield list(combination)
+
+
+class CompositionMutator(HighOrderMutator):
+    """Apply one mutation per constituent, skipping unreachable combinations.
+
+    A constituent applied earlier can delete the site a later one targets. Such
+    a combination is not a well-formed compound mutant of the catalog, so it is
+    skipped rather than asserted against.
+    """
+
+    def mutate(self, target_ast, to_mutate=None, coverage_injector=None, module=None):
+        mutations = self.generate_all_mutations(coverage_injector, module, target_ast, to_mutate)
+        for mutations_to_apply in self.hom_strategy.generate(mutations):
+            generators = []
+            applied_mutations = []
+            mutant = target_ast
+            complete = True
+            for mutation in mutations_to_apply:
+                generator = mutation.operator().mutate(
+                    mutant,
+                    to_mutate=to_mutate,
+                    sampler=self.sampler,
+                    coverage_injector=coverage_injector,
+                    module=module,
+                    only_mutation=mutation,
+                )
+                try:
+                    new_mutation, mutant = generator.__next__()
+                except StopIteration:
+                    complete = False
+                    break
+                applied_mutations.append(new_mutation)
+                generators.append(generator)
+            if complete:
+                yield applied_mutations, mutant
+            self.finish_generators(generators)

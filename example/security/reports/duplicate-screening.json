@@ -1,0 +1,646 @@
+{
+  "metadata": {
+    "targets": [
+      "example.security.app"
+    ],
+    "tests": [
+      "example.security.tests.test_security"
+    ],
+    "mutants_total": 17,
+    "duration_seconds": 0.5597794055938721,
+    "stage_b_mode": "full-vector"
+  },
+  "records": [
+    {
+      "number": 1,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        65
+      ],
+      "ast_hash": "0305d6932f0eec6ef1bab71e3fde687bc39c9bf98a61b0116bfb9d26323fbd01",
+      "bytecode_hash": "b3a10244ca297d09a258fb093d56852f88edd41e6a3966635032d88fe62f0048",
+      "verdict": "KILLED",
+      "time": 0.016735315322875977,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 2,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        67
+      ],
+      "ast_hash": "078403bc315e4a21c92330c715d10a00d2d8db216ee1fa29d48dcaa26f86c3a7",
+      "bytecode_hash": "ec5bb3def4606cbb8a088683653ae631143ec695b2bfba078eaa9f373dc13d05",
+      "verdict": "KILLED",
+      "time": 0.016690492630004883,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 3,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        75
+      ],
+      "ast_hash": "33de2fea72a0491910034d52606dc4b6cf280f279c39ddaac076980bcbacc44f",
+      "bytecode_hash": "277a48e9a86b0e02c5203a36752bc4ef0a3bd199d7a6534a471ddd04fde8210b",
+      "verdict": "KILLED",
+      "time": 0.017226457595825195,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 4,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        77
+      ],
+      "ast_hash": "d22b660f2dde4ded32f2d1c66875e12961d9e159540f6857e1c0b304a983ad97",
+      "bytecode_hash": "6e2993410e763c3523ffd70748589a94664a6f369a698fc6d126a84d88e06ae6",
+      "verdict": "KILLED",
+      "time": 0.01605367660522461,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 5,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        88
+      ],
+      "ast_hash": "b3aa5922601cb977da9b4936b7137519a4d387c9a764648c76d98db58971b0a1",
+      "bytecode_hash": "32b1711fdc2818d980bb8bcf037ec6fba8fd56ca8ad48d3b8478899627725f79",
+      "verdict": "KILLED",
+      "time": 0.01682114601135254,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 6,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        90
+      ],
+      "ast_hash": "f740b76332f9ca9bfe6b2ae086bf9fbfa11a8cd6980b1201f76c6b9de96a6cf7",
+      "bytecode_hash": "a8840a9ba86730536e3c8b7b7f4a2a0f7e75dc44fece89aff12bc84225cd4ac5",
+      "verdict": "KILLED",
+      "time": 0.016749858856201172,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 7,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API1-01"
+      ],
+      "lines": [
+        96
+      ],
+      "ast_hash": "e74cb4365c723c81055465b1879ec79f28b8d0457afb6edfd9f44aacadd2114b",
+      "bytecode_hash": "f3feda455a7a0aa6806f120e539e49db47171164d74f8f07f620c5c7528677e2",
+      "verdict": "KILLED",
+      "time": 0.016269922256469727,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 8,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API2-01"
+      ],
+      "lines": [
+        63
+      ],
+      "ast_hash": "b6833dba632959ecb6ad35a06ef1c760f162acc8e700a6a0f0cb9d5b194fde68",
+      "bytecode_hash": "6910fd9d00680ddecb48156f9f226f3d5bd35d16cdd8b0ddf7e8ebb8b54adae7",
+      "verdict": "KILLED",
+      "time": 0.017213106155395508,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 9,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API2-01"
+      ],
+      "lines": [
+        73
+      ],
+      "ast_hash": "d69c03650eecf827e7d352e6657bc33e7792980d3150808227b7a74f5d41241e",
+      "bytecode_hash": "091587230accec8887eaa0ebd752cb3dde3a797983708696c17618ab5ce9c31c",
+      "verdict": "KILLED",
+      "time": 0.016696691513061523,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 10,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API2-01"
+      ],
+      "lines": [
+        85
+      ],
+      "ast_hash": "e90449c7eb59c7ac8c0340973f8c1c3983e79c893b54f005f80729a36a6733ea",
+      "bytecode_hash": "0f93731d0304bf1d881ead6e1667bce72623bda5a2a66527135d9e7341a08132",
+      "verdict": "KILLED",
+      "time": 0.016419410705566406,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 11,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API2-01"
+      ],
+      "lines": [
+        107
+      ],
+      "ast_hash": "2fe342f4b93f3c0f3e0dc95806ed157cfb2acdce60a1e922d6eea0de34a5d0c0",
+      "bytecode_hash": "b19af1f12239f6d376d2d83a340359f361c88dab88475bfa5559884c8d37a6ef",
+      "verdict": "KILLED",
+      "time": 0.016013622283935547,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 12,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API4-01"
+      ],
+      "lines": [
+        85
+      ],
+      "ast_hash": "45f1953e46f2d67e1c16c081c034287b3cec9c352fa6f51db4d9a3bd46144e8b",
+      "bytecode_hash": "3b7ef6acdc458f50c2a939deedbd652e66e991692fd0d555dacbfd6ee7289821",
+      "verdict": "KILLED",
+      "time": 0.016039371490478516,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 13,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API5-01"
+      ],
+      "lines": [
+        107
+      ],
+      "ast_hash": "381c676556863c4882956b449bd78800f327bd45a493ced913a71a39b749e526",
+      "bytecode_hash": "796f1f1a3acc3f86df292bebe6185ee1664365702e1597ea67ef836f7a3de3d4",
+      "verdict": "KILLED",
+      "time": 0.016539335250854492,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 14,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API8-01"
+      ],
+      "lines": [
+        27
+      ],
+      "ast_hash": "b15b9511eb53e8e061e04e4e6f646ef903be64f4d77888ae69769ddd554a3a80",
+      "bytecode_hash": "b5768150af6568f262e1e7046e9ecfebc3e31a6197d47b3d61b386027731e340",
+      "verdict": "KILLED",
+      "time": 0.017536640167236328,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 15,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API8-01"
+      ],
+      "lines": [
+        28
+      ],
+      "ast_hash": "c17ebadc3ac3555925f227da868a64c0ed08f6ce0d6e5f6ac112780f8ecdfba6",
+      "bytecode_hash": "04e693d853ca00c9f78b34f7df91d106e22e3afa787e316a2b9bb5a71b821912",
+      "verdict": "KILLED",
+      "time": 0.016327381134033203,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 16,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API8-01"
+      ],
+      "lines": [
+        29
+      ],
+      "ast_hash": "45f3a27d359ad4c95ad1343910051bec3b233f9f7a72b0ec1d7a70b4d26d8202",
+      "bytecode_hash": "8c44e4a263e56a08c92b47e2a6dd4a46c9d1b93b3acbef4b81b1c711628e6e6f",
+      "verdict": "KILLED",
+      "time": 0.015718936920166016,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    },
+    {
+      "number": 17,
+      "module": "example.security.app",
+      "operators": [
+        "MO-API8-01"
+      ],
+      "lines": [
+        30
+      ],
+      "ast_hash": "4de3f1eb41722120a4ff1ac491b1093121c74537f15c14b3c96d7353158739a2",
+      "bytecode_hash": "afc27d639160868ccfbf00442c15d60e8003231e0462d600fa6bf65eecb7100d",
+      "verdict": "KILLED",
+      "time": 0.017177581787109375,
+      "killer": "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+      "all_killers": [
+        "test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)",
+        "test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)",
+        "test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)",
+        "test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)",
+        "test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)",
+        "test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)",
+        "test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)",
+        "test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)",
+        "test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)",
+        "test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)",
+        "test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)",
+        "test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)",
+        "test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)",
+        "test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)",
+        "test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)",
+        "test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)",
+        "test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)"
+      ],
+      "stage_b_key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]"
+    }
+  ],
+  "stage_a_clusters": [],
+  "stage_c_clusters": [],
+  "stage_b_clusters": [
+    {
+      "key": "KILLED:[test_admin_can_list_users (example.security.tests.test_security.HappyPathTest.test_admin_can_list_users)|test_admin_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_admin_without_token)|test_bob_cannot_list_alice_transactions (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_list_alice_transactions)|test_bob_cannot_read_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_read_alice_account)|test_bob_cannot_transfer_from_alice_account (example.security.tests.test_security.BrokenObjectLevelAuthorizationTest.test_bob_cannot_transfer_from_alice_account)|test_csrf_enabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_csrf_enabled)|test_debug_disabled (example.security.tests.test_security.SecurityMisconfigurationTest.test_debug_disabled)|test_get_account_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_get_account_without_token)|test_list_transactions_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_list_transactions_without_token)|test_owner_can_transfer (example.security.tests.test_security.HappyPathTest.test_owner_can_transfer)|test_owner_lists_own_transactions (example.security.tests.test_security.HappyPathTest.test_owner_lists_own_transactions)|test_owner_reads_own_account (example.security.tests.test_security.HappyPathTest.test_owner_reads_own_account)|test_regular_user_cannot_list_users (example.security.tests.test_security.BrokenFunctionLevelAuthorizationTest.test_regular_user_cannot_list_users)|test_session_cookie_httponly_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_httponly_is_true)|test_session_cookie_secure_is_true (example.security.tests.test_security.SecurityMisconfigurationTest.test_session_cookie_secure_is_true)|test_transfer_is_rate_limited (example.security.tests.test_security.UnrestrictedResourceConsumptionTest.test_transfer_is_rate_limited)|test_transfer_without_token (example.security.tests.test_security.BrokenAuthenticationTest.test_transfer_without_token)]",
+      "mutants": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ]
+    }
+  ],
+  "summary": {
+    "stage_a_clusters": 0,
+    "stage_c_clusters": 0,
+    "stage_b_clusters": 1,
+    "stage_a_candidate_pairs": 0,
+    "stage_c_candidate_pairs": 0,
+    "stage_b_candidate_pairs": 136,
+    "brute_force_pairs": 136,
+    "pairs_surviving_to_manual_check": 136
+  }
+}

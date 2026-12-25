@@ -5,10 +5,16 @@ from mutpy.test_runners.base import CoverageTestResult, BaseTestSuite, BaseTestR
 
 class UnittestMutationTestResult(unittest.TestResult):
 
+    # Class-level default. Set to False to collect every failing test
+    # before stopping the suite; required for the duplicate-screening
+    # fingerprint (see DuplicateScreeningView). Toggled from
+    # ``UnittestTestRunner`` via the ``failfast`` runner attribute.
+    DEFAULT_FAILFAST = True
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.type_error = None
-        self.failfast = True
+        self.failfast = self.DEFAULT_FAILFAST
         self.mutation_test_result = MutationTestResult()
 
     def addSuccess(self, test):
@@ -75,6 +81,11 @@ class UnittestCoverageResult(CoverageTestResult, unittest.TestResult):
 
 class UnittestTestSuite(BaseTestSuite):
 
+    # When ``False``, the suite collects every failing test instead of
+    # stopping at the first one. Set by ``UnittestTestRunner`` through
+    # the ``failfast`` runner attribute.
+    failfast = True
+
     def __init__(self):
         self.suite = unittest.TestSuite()
 
@@ -88,6 +99,7 @@ class UnittestTestSuite(BaseTestSuite):
 
     def run(self):
         result = UnittestMutationTestResult()
+        result.failfast = self.failfast
         self.suite.run(result)
         return result.mutation_test_result
 
@@ -125,3 +137,8 @@ class UnittestTest(BaseTest):
 
 class UnittestTestRunner(BaseTestRunner):
     test_suite_cls = UnittestTestSuite
+
+    def create_empty_test_suite(self):
+        suite = super().create_empty_test_suite()
+        suite.failfast = getattr(self, 'failfast', True)
+        return suite

@@ -116,3 +116,34 @@ class PytestTestRunnerTest(BaseTestCases.BaseTestRunnerTest):
     def test_mul():
         assert target.mul(2) == 4
     """)
+
+
+class PytestSubprocessRecordingHookTest(unittest.TestCase):
+    """The observation hook of the subprocess runner is opt-in (MUTPY_OBS_DIR)."""
+
+    def _run(self, env_extra):
+        import os
+        from unittest import mock
+        from mutpy.test_runners.pytest_subprocess_runner import PytestSubprocessTestRunner
+        runner = PytestSubprocessTestRunner.__new__(PytestSubprocessTestRunner)
+        runner.test_loader = mock.Mock(names=['test_app'])
+        runner.timeout_factor = 5
+        proc = mock.Mock(returncode=0, stdout='1 passed', stderr='')
+        with mock.patch.dict(os.environ, env_extra), \
+                mock.patch('subprocess.run', return_value=proc) as run:
+            os.environ.pop('MUTPY_OBS_DIR', None) if 'MUTPY_OBS_DIR' not in env_extra else None
+            runner._run_pytest(1)
+            runner._run_pytest(1)
+        return run.call_args_list
+
+    def test_default_keeps_fail_fast_and_adds_no_tag(self):
+        calls = self._run({})
+        args, kwargs = calls[0]
+        self.assertIn('-x', args[0])
+        self.assertNotIn('MUTPY_OBS_MUTANT', kwargs['env'])
+
+    def test_recording_drops_fail_fast_and_tags_mutants_in_order(self):
+        calls = self._run({'MUTPY_OBS_DIR': '/tmp/obs'})
+        self.assertNotIn('-x', calls[0][0][0])
+        self.assertEqual(calls[0][1]['env']['MUTPY_OBS_MUTANT'], 'm01')
+        self.assertEqual(calls[1][1]['env']['MUTPY_OBS_MUTANT'], 'm02')

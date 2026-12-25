@@ -14,7 +14,12 @@ build/*
 docs/_build/*
 
 # setup.py
-MutPy.egg-info/*
+*.egg-info/
+dist/
 
 # PyCharm
 .idea
+
+# Local code-navigation cache
+graft/
+.ignore

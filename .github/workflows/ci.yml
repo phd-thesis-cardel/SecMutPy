@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/production.txt
+          pip install pytest
+
+      - name: Run unit tests
+        run: python -m unittest discover -s mutpy/test -v
+
+      - name: CLI smoke test
+        env:
+          PYTHONPATH: .
+        run: |
+          python bin/mut.py \
+            --target example.simple \
+            --unit-test example.test.simple_good_test
+
+  security-operators:
+    name: OWASP API security catalog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # A non-editable install, deliberately: the editable install quality.yml
+      # uses puts the source tree on the path and would hide a subpackage
+      # missing from setup.py. Installing for real is what proves the catalog
+      # ships to someone who runs "pip install".
+      - name: Install the package (non-editable) and Flask
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+          pip install flask
+
+      - name: The installed package must expose all thirteen operators
+        run: |
+          python - <<'PY'
+          from mutpy.operators.security import security_operators
+          names = sorted(op.name() for op in security_operators)
+          assert len(names) == 13, f'expected 13 operators, got {len(names)}: {names}'
+          print('installed catalog:', ', '.join(names))
+          PY
+
+      # Applying the catalog to a Flask target is the check the unit tests
+      # cannot make: they exercise each visitor on a snippet, whereas a run
+      # proves the matchers still find their sites in an application and that
+      # the mutants they produce are competent.
+      - name: Apply the security operators to the demo target
+        env:
+          PYTHONPATH: .
+        run: |
+          set -o pipefail
+          python bin/mut.py \
+            --target example.security.app \
+            --unit-test example.security.tests.test_security \
+            --security-operators \
+            --site-census | tee security-run.log
+
+      # A surviving mutant is the experiment's signal, never a build failure.
+      # The gate is applicability and competence: zero mutants means the
+      # matchers stopped finding their sites, and an incompetent mutant means a
+      # rewrite emitted code that does not run. Either is a regression.
+      - name: Gate on applicability and competence, not on kills
+        run: |
+          python - <<'PY'
+          import re, sys
+          log = open('security-run.log').read()
+          def field(name):
+              m = re.search(rf'^\s*-\s*{name}:\s*(\d+)', log, re.M)
+              return int(m.group(1)) if m else None
+          total, incompetent = field('all'), field('incompetent')
+          ops = set(re.findall(r'(MO-API\d+-\d+)\s+matched', log))
+          print(f'mutants={total} incompetent={incompetent} operators_applied={len(ops)}')
+          if not total:
+              sys.exit('no mutants generated: the catalog no longer applies to the demo target')
+          if incompetent:
+              sys.exit(f'{incompetent} incompetent mutant(s): a rewrite produced code that does not run')
+          if len(ops) < 4:
+              sys.exit(f'only {len(ops)} operators found a site, expected at least 4: {sorted(ops)}')
+          PY
+
+      - name: Publish the site census to the run summary
+        if: always()
+        run: |
+          {
+            echo '### OWASP API security catalog on `example.security.app`'
+            echo ''
+            echo '```'
+            sed -n '/Site census/,$p' security-run.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

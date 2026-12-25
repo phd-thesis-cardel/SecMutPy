@@ -1,4 +1,5 @@
 import ast
+import collections
 import copy
 import ctypes
 import importlib
@@ -10,17 +11,23 @@ import re
 import sys
 import time
 import types
-from _pyio import StringIO
 from collections import defaultdict
+from io import StringIO
+from importlib.machinery import EXTENSION_SUFFIXES, ExtensionFileLoader
 
-if sys.version_info >= (3, 5):
-    from importlib._bootstrap_external import EXTENSION_SUFFIXES, ExtensionFileLoader
-else:
-    from importlib._bootstrap import ExtensionFileLoader, EXTENSION_SUFFIXES
-
-from multiprocessing import Process, Queue
+import multiprocessing
 from queue import Empty
 from threading import Thread
+
+# MutPy relies on copy-on-write semantics to share the in-memory mutant
+# module with the worker process. Python 3.14 changed the POSIX default
+# start method from "fork" to "forkserver", which requires the worker to
+# unpickle its target — that breaks when the suite references modules
+# generated at runtime. Bind a fork context explicitly so behavior is
+# stable across 3.7-3.14.
+_MP_CONTEXT = multiprocessing.get_context('fork') if os.name != 'nt' else multiprocessing.get_context()
+Process = _MP_CONTEXT.Process
+Queue = _MP_CONTEXT.Queue
 
 
 def create_module(ast_node, module_name='mutant', module_dict=None):
@@ -115,6 +122,13 @@ class ModulesLoader:
         result = []
         try:
             package = importlib.import_module(name)
+            # The targeted package's own initializer module (__init__.py) is mutable
+            # source too. Without this, a package whose code lives entirely in
+            # __init__.py and exposes no submodules (e.g. CTFd.utils.crypto) would
+            # yield zero mutation targets, because walk_packages only enumerates
+            # submodules of the package.
+            if getattr(package, '__file__', None) and package.__file__.endswith('__init__.py'):
+                result.append((package, None))
             for _, module_name, ispkg in pkgutil.walk_packages(package.__path__, package.__name__ + '.'):
                 if not ispkg:
                     try:
@@ -131,13 +145,57 @@ class ModulesLoader:
             parent_dir = self._get_parent_directory(name)
             self.ensure_in_path(parent_dir)
             return self.load_package(os.path.basename(name))
-        else:
-            result = []
-            for file in os.listdir(name):
-                modules = self.load_single(os.path.join(name, file))
-                if modules:
-                    result += modules
-            return result
+        # A plain directory: walk it in the same order as before, then import each
+        # entry. Entries keep their short import name unless that name is shared by
+        # another entry of the walk (apis/menu/utils.py next to the package
+        # apis/auth/utils/). Short names are resolved through sys.modules, so the
+        # second import of a shared name returned the first module and the other
+        # one was never mutated. Colliding entries are imported by their dotted
+        # name from the target's parent (apis.menu.utils, apis.auth.utils).
+        entries = self._walk_directory(name, [os.path.basename(os.path.normpath(name))])
+        short_names = collections.Counter(parts[-1] for _, _, parts in entries)
+        root_parent = self._get_parent_directory(name)
+        result = []
+        for is_package, path, parts in entries:
+            modules = None
+            if short_names[parts[-1]] > 1:
+                modules = self._load_dotted(root_parent, parts, is_package)
+            if modules is None:
+                modules = self.load_directory(path) if is_package else self.load_file(path)
+            if modules:
+                result += modules
+        return result
+
+    @staticmethod
+    def _walk_directory(name, parts):
+        """Lists the importable entries under a plain directory, depth first, in
+        os.listdir order: (is_package, path, dotted parts) for every .py file and
+        every package; packages are not descended into."""
+        entries = []
+        for file in os.listdir(name):
+            path = os.path.join(name, file)
+            if os.path.isfile(path):
+                if path.endswith('.py'):
+                    entries.append((False, path, parts + [os.path.splitext(file)[0]]))
+            elif os.path.isdir(path):
+                if os.path.isfile(os.path.join(path, '__init__.py')):
+                    entries.append((True, path, parts + [file]))
+                else:
+                    entries += ModulesLoader._walk_directory(path, parts + [file])
+        return entries
+
+    def _load_dotted(self, root_parent, parts, is_package):
+        if not all(part.isidentifier() for part in parts):
+            return None
+        dotted = '.'.join(parts)
+        self.ensure_in_path(root_parent)
+        try:
+            modules = self.load_package(dotted) if is_package else self.load_module(dotted)
+        except ModulesLoaderException:
+            return None
+        finally:
+            sys.path_importer_cache.clear()
+        return modules or None
 
     def load_module(self, name):
         module, remainder_path, last_exception = self._split_by_module_and_remainder(name)
@@ -197,25 +255,29 @@ class InjectImporter:
             pass
         self.module = module
 
-    def find_module(self, fullname, path=None):
+    def find_spec(self, fullname, path=None, target=None):
         if fullname == self.module.__name__:
-            return self
-        else:
-            return None
+            from importlib.machinery import ModuleSpec
+            return ModuleSpec(fullname, self)
+        return None
 
-    def load_module(self, fullname):
+    def create_module(self, spec):
         self.module.__loader__ = self
-        sys.modules[fullname] = self.module
+        self.module.__spec__ = spec
+        return self.module
+
+    def exec_module(self, module):
+        sys.modules[module.__name__] = module
 
     def install(self):
-        if isinstance(sys.meta_path[0], self.__class__):
+        if sys.meta_path and isinstance(sys.meta_path[0], self.__class__):
             sys.meta_path[0] = self
         else:
             sys.meta_path.insert(0, self)
 
     @classmethod
     def uninstall(cls):
-        if isinstance(sys.meta_path[0], cls):
+        if sys.meta_path and isinstance(sys.meta_path[0], cls):
             del sys.meta_path[0]
 
 
@@ -354,7 +416,7 @@ class MutationTestRunnerThread(MutationTestRunner, Thread):
         self.result = None
 
     def terminate(self):
-        if self.isAlive():
+        if self.is_alive():
             res = ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_long(self.ident), ctypes.py_object(SystemExit))
             if res == 0:
                 raise ValueError('Invalid thread id.')
@@ -400,8 +462,10 @@ def create_ast(code):
 
 def is_docstring(node):
     def_node = node.parent.parent
-    return (isinstance(def_node, (ast.FunctionDef, ast.ClassDef, ast.Module)) and def_node.body and
-            isinstance(def_node.body[0], ast.Expr) and isinstance(def_node.body[0].value, ast.Str) and
+    return (isinstance(def_node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Module)) and
+            def_node.body and isinstance(def_node.body[0], ast.Expr) and
+            isinstance(def_node.body[0].value, ast.Constant) and
+            isinstance(def_node.body[0].value.value, str) and
             def_node.body[0].value == node)
 
 
@@ -418,5 +482,5 @@ def sort_operators(operators):
 
 def f(text):
     lines = text.split('\n')[1:-1]
-    indention = re.search('(\s*).*', lines[0]).group(1)
+    indention = re.search(r'(\s*).*', lines[0]).group(1)
     return '\n'.join(line[len(indention):] for line in lines)

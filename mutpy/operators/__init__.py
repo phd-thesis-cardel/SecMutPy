@@ -6,6 +6,27 @@ from .inheritance import *
 from .logical import *
 from .loop import *
 from .misc import *
+from .security import (
+    BotDetectionRemoval,
+    BrokenFunctionLevelAuthorization,
+    BrokenObjectLevelAuthorization,
+    CorsWildcard,
+    DebugEndpointExposure,
+    DebugModeEnable,
+    HOM_COMPOSITIONS,
+    HOM_METADATA,
+    JwtSignatureRemoval,
+    MissingAuthenticationGate,
+    PrivilegedFieldExposure,
+    RateLimitWeakening,
+    RawSerializer,
+    SEVERITY_WEIGHTS,
+    TlsVerificationRemoval,
+    UrlSchemeValidationRemoval,
+    WeakPasswordHashing,
+    extensibility_demo_operators,
+    security_operators,
+)
 
 SuperCallingInsert = utils.get_by_python_version([
     SuperCallingInsertPython27,

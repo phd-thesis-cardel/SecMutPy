@@ -1,13 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Wrapper module for astmonkey code generator."""
+"""Code generator wrapper.
 
-from astmonkey.visitors import to_source as astmonkey_to_source
+Historically delegated to ``astmonkey``. As of Python 3.9 the standard library
+ships :func:`ast.unparse`, which is maintained alongside the AST module itself
+and tracks every node introduced in newer Python versions. ``astmonkey`` is
+unmaintained and breaks on modern AST shapes (e.g. ``ast.Constant`` instead of
+``ast.Num``/``ast.Str``), so this module now delegates to ``ast.unparse``.
+"""
+
+import ast
 import copy
 
 
 def to_source(node, indent_with=' ' * 4):
     node = copy.deepcopy(node)
-    return astmonkey_to_source(node=node, indent_with=indent_with)
+    ast.fix_missing_locations(node)
+    return ast.unparse(node)
 
 
 def add_line_numbers(source):

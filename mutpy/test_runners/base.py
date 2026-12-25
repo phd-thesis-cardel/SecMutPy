@@ -59,6 +59,7 @@ SerializableMutationTestResult = namedtuple(
         'exception_traceback',
         'exception',
         'tests_run',
+        'all_killers',
     ]
 )
 
@@ -112,6 +113,7 @@ class MutationTestResult:
             str(self.get_exception_traceback()),
             self.get_exception(),
             self.tests_run() - self.tests_skipped(),
+            tuple(f.name for f in self.failed),
         )
 
     def set_type_error(self, err):

@@ -1,0 +1,46 @@
+# Drop this file into your project at .github/workflows/mutation-testing.yml
+# to run the OWASP API Security mutation suite against your own test suite.
+#
+# phd-thesis-cardel/SecMutPy is public; a consuming repository needs no extra setup.
+name: Mutation testing (security)
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  security-mutation:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # only needed for the optional PR comment below
+    steps:
+      - name: Checkout project under test
+        uses: actions/checkout@v4
+
+      - name: Run OWASP API security mutation testing
+        uses: phd-thesis-cardel/SecMutPy@master   # pin to a tag (e.g. @v1) once released
+        with:
+          target: myapp            # the module/package to mutate
+          unit-test: tests         # the test module/package that should kill mutants
+          runner: pytest
+          python-version: "3.12"
+          install: pip install -e .[test]
+          threshold: ""            # e.g. "80" to fail when MS < 80%
+
+      # Optional: surface the markdown report as a pull-request comment.
+      - name: Comment report on PR
+        if: ${{ github.event_name == 'pull_request' && always() }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'mutation-report/metrics.md';
+            if (!fs.existsSync(path)) return;
+            const body = '### Security mutation report\n\n' + fs.readFileSync(path, 'utf8');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });

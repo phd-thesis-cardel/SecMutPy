@@ -20,6 +20,22 @@ class ModulesLoaderTest(unittest.TestCase):
             f.write('class X:\n\tdef f():\n\t\tpass')
         with open(cls.tmp + 'a/b/c/sample_test.py', 'w') as f:
             f.write('from a.b.c import sample')
+        # A package whose code lives entirely in __init__.py with no submodules
+        # (the CTFd.utils.crypto pattern). Regression fixture for load_package.
+        os.makedirs(cls.tmp + 'initpkg')
+        with open(cls.tmp + 'initpkg/__init__.py', 'w') as f:
+            f.write('class Y:\n\tdef g():\n\t\tpass')
+        # A plain directory (no __init__.py) holding a package and a module that
+        # share the short name utils (the DVRA apis/ layout), plus a module whose
+        # short name is unique. Regression fixture for load_directory.
+        os.makedirs(cls.tmp + 'apis/auth/utils')
+        os.makedirs(cls.tmp + 'apis/menu')
+        with open(cls.tmp + 'apis/auth/utils/__init__.py', 'w') as f:
+            f.write('def auth_f():\n\treturn 1')
+        with open(cls.tmp + 'apis/menu/utils.py', 'w') as f:
+            f.write('def menu_f():\n\treturn 2')
+        with open(cls.tmp + 'apis/router.py', 'w') as f:
+            f.write('def route():\n\treturn 3')
 
     def assert_module(self, module_object, module_name, module_path, attrs):
         self.assertIsInstance(module_object, types.ModuleType)
@@ -72,9 +88,32 @@ class ModulesLoaderTest(unittest.TestCase):
         self.assertRaises(utils.ModulesLoaderException, lambda: self.loader.load_single('a.b.c.example'))
 
     def test_load_package(self):
-        target, test = self.loader.load_single('a')
-        self.assert_module(target[0], 'a.b.c.sample', 'a/b/c/sample.py', [])
-        self.assert_module(test[0], 'a.b.c.sample_test', 'a/b/c/sample_test.py', [])
+        result = self.loader.load_single('a')
+        by_name = {module.__name__: (module, to_mutate) for module, to_mutate in result}
+        # The targeted package's own __init__ is now a mutation target, alongside
+        # its non-package submodules. Subpackage __init__ files are not enumerated.
+        self.assertEqual(sorted(by_name), ['a', 'a.b.c.sample', 'a.b.c.sample_test'])
+        self.assert_module(by_name['a.b.c.sample'][0], 'a.b.c.sample', 'a/b/c/sample.py', ['X'])
+        self.assert_module(by_name['a.b.c.sample_test'][0], 'a.b.c.sample_test', 'a/b/c/sample_test.py', [])
+        self.assert_module(by_name['a'][0], 'a', 'a/__init__.py', [])
+
+    def test_load_package_code_in_init(self):
+        result = self.loader.load_single('initpkg')
+
+        self.assertEqual(len(result), 1)
+        module, to_mutate = result[0]
+        self.assert_module(module, 'initpkg', 'initpkg/__init__.py', ['Y'])
+        self.assertIsNone(to_mutate)
+
+    def test_load_directory_same_short_name(self):
+        result = self.loader.load_single('apis')
+        by_name = {module.__name__: module for module, _ in result}
+
+        self.assertEqual(len(result), 3)
+        self.assertEqual(sorted(by_name), ['apis.auth.utils', 'apis.menu.utils', 'router'])
+        self.assert_module(by_name['apis.auth.utils'], 'apis.auth.utils', 'apis/auth/utils/__init__.py', ['auth_f'])
+        self.assert_module(by_name['apis.menu.utils'], 'apis.menu.utils', 'apis/menu/utils.py', ['menu_f'])
+        self.assert_module(by_name['router'], 'router', 'apis/router.py', ['route'])
 
 
 class MockTimer():

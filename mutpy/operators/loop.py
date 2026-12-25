@@ -25,8 +25,6 @@ class ReverseIterationLoop(MutationOperator):
             func=ast.Name(id=reversed.__name__, ctx=ast.Load()),
             args=[old_iter],
             keywords=[],
-            starargs=None,
-            kwargs=None,
         )
         return node
 
