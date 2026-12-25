@@ -374,16 +374,16 @@ catalog can be exercised end-to-end. The data model is::
 
 Each route exercises at least one operator:
 
-============================================  ===================================
-Route                                         Operators it triggers
-============================================  ===================================
-``GET /accounts/<id>``                        ``MO-API1-01``, ``MO-API2-01``
-``GET /accounts/<id>/transactions``           ``MO-API1-01``, ``MO-API2-01``
-``POST /accounts/<id>/transfer``              ``MO-API1-01``, ``MO-API2-01``,
-                                              ``MO-API4-01``
-``GET /admin/users``                          ``MO-API2-01``, ``MO-API5-01``
-``app.config['SESSION_COOKIE_SECURE'] = True`` ``MO-API8-01``
-============================================  ===================================
+================================================  ===================================
+Route                                             Operators it triggers
+================================================  ===================================
+``GET /accounts/<id>``                            ``MO-API1-01``, ``MO-API2-01``
+``GET /accounts/<id>/transactions``               ``MO-API1-01``, ``MO-API2-01``
+``POST /accounts/<id>/transfer``                  ``MO-API1-01``, ``MO-API2-01``,
+                                                  ``MO-API4-01``
+``GET /admin/users``                              ``MO-API2-01``, ``MO-API5-01``
+``app.config['SESSION_COOKIE_SECURE'] = True``    ``MO-API8-01``
+================================================  ===================================
 
 The accompanying tests in ``example/security/tests/test_security.py``
 include an explicit *adversarial* section (cross-user reads, missing
@@ -723,16 +723,16 @@ The security operator catalog is grounded in the following peer-reviewed work
   (2019). Mutation testing advances: An analysis and survey. *Advances in
   Computers, 112*, 275–378. https://doi.org/10.1016/bs.adcom.2018.03.015
 - Jia, Y., & Harman, M. (2009). Higher order mutation testing. *Information and
-  Software Technology, 51*(10), 1379–1393.
+  Software Technology*, 51(10), 1379–1393.
   https://doi.org/10.1016/j.infsof.2009.04.016
 - Harman, M., Jia, Y., & Langdon, W. B. (2011). Strong higher order
   mutation-based test data generation. *ESEC/FSE*.
   https://doi.org/10.1145/2025113.2025144
 - Kintis, M., Papadakis, M., & Malevris, N. (2014). Employing second-order
-  mutation for isolating first-order equivalent mutants. *STVR, 25*(5–7),
+  mutation for isolating first-order equivalent mutants. *STVR*, 25(5–7),
   508–535. https://doi.org/10.1002/stvr.1529
 - Mirshokraie, S., Mesbah, A., & Pattabiraman, K. (2015). Guided mutation
-  testing for JavaScript web applications. *IEEE TSE, 41*(5), 429–444.
+  testing for JavaScript web applications. *IEEE TSE*, 41(5), 429–444.
   https://doi.org/10.1109/tse.2014.2371458
 - Alimadadi, S., & Gharachorlu, G. (2026). Hybrid fault-driven mutation testing
   for Python. *arXiv*. https://doi.org/10.48550/arxiv.2601.19088
@@ -748,7 +748,7 @@ The security operator catalog is grounded in the following peer-reviewed work
   https://doi.org/10.48550/arxiv.2604.00702
 - Santos Filho, A., Rodríguez, R. J., & Feitosa, E. (2025). Automated broken
   object-level authorization attack detection in REST APIs through OpenAPI to
-  colored Petri nets transformation. *Int. J. Inf. Secur., 24*(2).
+  colored Petri nets transformation. *Int. J. Inf. Secur.*, 24(2).
   https://doi.org/10.1007/s10207-024-00970-5
 - Jabiyev, B., Mirzaei, O., & Kharraz, A. (2021). Preventing server-side request
   forgery attacks. *ACM SAC*, 1626–1635.
@@ -756,7 +756,7 @@ The security operator catalog is grounded in the following peer-reviewed work
 - Tudela, F. M., Bermejo Higuera, J. R., Bermejo Higuera, J., et al. (2020). On
   combining static, dynamic and interactive analysis security testing tools to
   improve OWASP Top Ten security vulnerability detection in web applications.
-  *Applied Sciences, 10*(24), 9119. https://doi.org/10.3390/app10249119
+  *Applied Sciences*, 10(24), 9119. https://doi.org/10.3390/app10249119
 
 Supported Test Runners
 ----------------------
