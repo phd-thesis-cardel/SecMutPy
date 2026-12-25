@@ -8,7 +8,8 @@ import re
 
 from mutpy.operators.security import profiles
 from mutpy.operators.security.base import (
-    _DecoratorRemovalOperator, _GuardRemovalOperator,
+    _DecoratorRemovalOperator, _DependencyRemovalOperator,
+    _GuardRemovalOperator,
 )
 
 # The closed lists the selectors read (abort codes, denial exceptions,
@@ -340,13 +341,17 @@ class BrokenObjectLevelAuthorization(_GuardRemovalOperator):
         return 'MO-API1-01'
 
 
-class BrokenFunctionLevelAuthorization(_DecoratorRemovalOperator):
-    """MO-API5-01 — remove a role-check decorator from an endpoint.
+class BrokenFunctionLevelAuthorization(_DecoratorRemovalOperator,
+                                       _DependencyRemovalOperator):
+    """MO-API5-01 — remove the role check attached to an endpoint.
 
     OWASP API5:2023 (BFLA). Code construct: MM-DECORATOR (middleware/decorator
-    deletion).
-    The decorator names that count as role checks come from the active
-    selector profile.
+    deletion). The role check is a decorator of the handler or, in a framework
+    with dependency injection, a callable passed to ``Depends``: a parameter
+    of the handler or an element of the route's ``dependencies`` list. The
+    operator deletes it in either place. The decorator names and the
+    dependency names that count as role checks come from the active selector
+    profile.
     """
 
     severity = 'Critical'
@@ -356,6 +361,9 @@ class BrokenFunctionLevelAuthorization(_DecoratorRemovalOperator):
         # The role decorator names are the ``role_decorators`` of the active
         # selector profile, read at match time.
         return decorator_name in profiles.current()['role_decorators']
+
+    def matches_dependency(self, dependency_name):
+        return dependency_name in profiles.current()['role_dependencies']
 
     @classmethod
     def name(cls):

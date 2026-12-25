@@ -2600,17 +2600,200 @@ class KernelFamilyFactoryTest(OperatorTestCase):
             op_cls, "response.headers['Timing-Allow-Origin'] = '*'" + EOL))
 
 
+class DependencyRemovalTest(OperatorTestCase):
+    """MM-DECORATOR, dependency deletion: a role check injected with ``Depends``.
+
+    ``MO-API5-01`` reaches the check under the ``fastapi`` profile, which
+    names the callables that check a role. The rewrite deletes the parameter
+    that injects the check or the element of the route's ``dependencies``.
+    """
+
+    HANDLER = utils.f("""
+    @router.put('/menu/{item_id}')
+    def update_menu_item(item_id: int, db: Session = Depends(get_db),
+                         auth=Depends(RolesBasedAuthChecker([UserRole.CHEF]))):
+        return utils.update(db, item_id)
+    """)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.op = operators.BrokenFunctionLevelAuthorization()
+
+    def setUp(self):
+        profiles.activate('fastapi')
+        self.addCleanup(profiles.activate, 'flask')
+
+    def sites(self, operator_cls, source):
+        collected = collections.Counter()
+        operator = operator_cls()
+        operator.site_census = collected
+        mutants = list(operator.mutate(utils.create_ast(source)))
+        name = operator_cls.name()
+        return collected[(name, 'admitted')], collected[(name, 'residual')], len(mutants)
+
+    def test_removes_the_parameter_that_injects_the_role_check(self):
+        self.assert_mutation(self.HANDLER, [utils.f("""
+        @router.put('/menu/{item_id}')
+        def update_menu_item(item_id: int, db: Session=Depends(get_db)):
+            return utils.update(db, item_id)
+        """)])
+
+    def test_the_default_profile_names_no_role_dependency(self):
+        profiles.activate('flask')
+        self.assert_no_mutation(self.HANDLER)
+
+    def test_another_dependency_is_not_a_role_check(self):
+        self.assert_no_mutation(utils.f("""
+        @router.get('/menu')
+        def get_menu(db: Session = Depends(get_db),
+                     user=Depends(get_current_user)):
+            return utils.menu(db)
+        """))
+
+    def test_removes_an_element_of_the_route_dependencies(self):
+        self.assert_mutation(utils.f("""
+        @router.delete('/{user_id}', dependencies=[Depends(get_current_active_superuser)])
+        def delete_user(session: SessionDep, user_id: int):
+            return crud.delete(session, user_id)
+        """), [utils.f("""
+        @router.delete('/{user_id}', dependencies=[])
+        def delete_user(session: SessionDep, user_id: int):
+            return crud.delete(session, user_id)
+        """)])
+
+    def test_keeps_the_other_route_dependencies(self):
+        self.assert_mutation(utils.f("""
+        @router.get('/', dependencies=[Depends(rate_limit), Depends(require_admin)])
+        def read_users(session: SessionDep):
+            return crud.users(session)
+        """), [utils.f("""
+        @router.get('/', dependencies=[Depends(rate_limit)])
+        def read_users(session: SessionDep):
+            return crud.users(session)
+        """)])
+
+    def test_removes_a_parameter_annotated_with_the_role_check(self):
+        self.assert_mutation(utils.f("""
+        @router.post('/orders')
+        async def create_order(order: Order,
+                               _: Annotated[bool, Depends(RoleChecker(['customer']))],
+                               db: Session = Depends(get_db)):
+            return await crud.create(db, order)
+        """), [utils.f("""
+        @router.post('/orders')
+        async def create_order(order: Order, db: Session=Depends(get_db)):
+            return await crud.create(db, order)
+        """)])
+
+    def test_removes_a_keyword_only_parameter(self):
+        self.assert_mutation(utils.f("""
+        @router.get('/stats')
+        def stats(*, db: Session = Depends(get_db), auth=Depends(require_admin)):
+            return crud.stats(db)
+        """), [utils.f("""
+        @router.get('/stats')
+        def stats(*, db: Session=Depends(get_db)):
+            return crud.stats(db)
+        """)])
+
+    def test_a_parameter_the_handler_reads_is_a_residual_site(self):
+        # Deleting the parameter would leave ``admin`` unbound: the mutant
+        # would fail on the read and weaken nothing.
+        source = utils.f("""
+        @router.get('/audit')
+        def audit(admin=Depends(get_current_admin)):
+            return crud.audit(admin.id)
+        """)
+        self.assert_no_mutation(source)
+        self.assertEqual((0, 1, 0), self.sites(
+            operators.BrokenFunctionLevelAuthorization, source))
+
+    def test_each_injected_role_check_is_its_own_site(self):
+        source = utils.f("""
+        @router.get('/', dependencies=[Depends(require_admin)])
+        def read(auth=Depends(RoleChecker(['staff']))):
+            return 1
+        """)
+        self.assert_mutation(source, [utils.f("""
+        @router.get('/', dependencies=[Depends(require_admin)])
+        def read():
+            return 1
+        """), utils.f("""
+        @router.get('/', dependencies=[])
+        def read(auth=Depends(RoleChecker(['staff']))):
+            return 1
+        """)])
+        self.assertEqual((2, 0, 2), self.sites(
+            operators.BrokenFunctionLevelAuthorization, source))
+
+    def test_a_decorator_and_a_dependency_are_two_sites(self):
+        self.assert_mutation(utils.f("""
+        @admin_required
+        def purge(auth=Depends(require_admin)):
+            return 1
+        """), [utils.f("""
+        def purge(auth=Depends(require_admin)):
+            return 1
+        """), utils.f("""
+        @admin_required
+        def purge():
+            return 1
+        """)])
+
+    def test_the_mutant_of_every_parameter_position_compiles(self):
+        # The defaults of a signature belong to its last positional
+        # parameters, so deleting a parameter must delete its own default
+        # and no other. A slip would yield a signature that does not compile
+        # or that binds a default to the wrong parameter.
+        source = utils.f("""
+        def handler(a, b=Depends(require_admin), c=2, /, d=Depends(get_db),
+                    e=Depends(RoleChecker(['x'])), *, f=Depends(has_role), g=7):
+            return a, c, d, g
+        """)
+        mutants = [codegen.to_source(m) for _, m in self.op.mutate(utils.create_ast(source))]
+        self.assertEqual(3, len(mutants))
+        for mutant in mutants:
+            compile(mutant, '<mutant>', 'exec')
+        self.assertIn('def handler(a, c=2, /, d=Depends(get_db)', mutants[0])
+        self.assertIn("c=2, /, d=Depends(get_db), *, f=Depends(has_role), g=7", mutants[1])
+        self.assertIn("e=Depends(RoleChecker(['x'])), *, g=7", mutants[2])
+
+    def test_factory_mints_an_operator_from_dependency_names(self):
+        from mutpy.operators.security import base
+        op_cls = base.dependency_removal_operator('MO-TEST-DEP', {'verify_api_key'})
+        self.assertTrue(issubclass(op_cls, base._DependencyRemovalOperator))
+        self.assertEqual('MO-TEST-DEP', op_cls.name())
+        self.assertEqual([], [k for k in vars(op_cls) if k.startswith('mutate_')])
+        profiles.activate('flask')
+        self.assert_mutation(utils.f("""
+        @router.get('/items')
+        def items(key=Depends(verify_api_key)):
+            return 1
+        """), [utils.f("""
+        @router.get('/items')
+        def items():
+            return 1
+        """)], operator=op_cls())
+        self.assert_no_mutation(utils.f("""
+        @router.get('/items')
+        def items(auth=Depends(require_admin)):
+            return 1
+        """), operator=op_cls())
+
+
 class KernelFamilyResolutionTest(unittest.TestCase):
     """Every operator resolves its visitors from the base class of its family.
 
-    The six kernel families comprise eleven rewrites, one base class apiece.
+    The six kernel families comprise twelve rewrites, one base class apiece.
     A catalog operator states a selector and inherits the rewrite, so none of
-    them declares a ``mutate_`` visitor of its own.
+    them declares a ``mutate_`` visitor of its own. ``MO-API5-01`` inherits
+    the two rewrites of ``MM-DECORATOR``, because a role check is attached by
+    decorator in one framework and by dependency injection in another.
     """
 
     FAMILIES = {
         'MM-GUARD': ['_GuardRemovalOperator'],
-        'MM-DECORATOR': ['_DecoratorRemovalOperator'],
+        'MM-DECORATOR': ['_DecoratorRemovalOperator', '_DependencyRemovalOperator'],
         'MM-APICALL': ['_KeywordInsertionOperator', '_KeywordFlipOperator',
                        '_ArgumentLiftOperator'],
         'MM-SERIALIZER': ['_AllowlistExtensionOperator',
@@ -2627,7 +2810,7 @@ class KernelFamilyResolutionTest(unittest.TestCase):
         'MO-API3-01': '_AllowlistExtensionOperator',
         'MO-API3-03': '_ProjectionReplacementOperator',
         'MO-API4-01': '_ConstantScalingOperator',
-        'MO-API5-01': '_DecoratorRemovalOperator',
+        'MO-API5-01': '_DecoratorRemovalOperator _DependencyRemovalOperator',
         'MO-API6-01': '_DecoratorRemovalOperator',
         'MO-API7-01': '_GuardRemovalOperator',
         'MO-API8-01': '_FlagSetOperator',
@@ -2640,11 +2823,11 @@ class KernelFamilyResolutionTest(unittest.TestCase):
         every = operators.security_operators | operators.extensibility_demo_operators
         return {cls.name(): cls for cls in every}
 
-    def test_six_families_comprise_eleven_rewrites(self):
+    def test_six_families_comprise_twelve_rewrites(self):
         from mutpy.operators.security import base
         rewrites = [name for names in self.FAMILIES.values() for name in names]
         self.assertEqual(6, len(self.FAMILIES))
-        self.assertEqual(11, len(rewrites))
+        self.assertEqual(12, len(rewrites))
         for name in rewrites:
             self.assertTrue(
                 any(k.startswith('mutate_') for k in vars(getattr(base, name))), name)
@@ -2654,10 +2837,11 @@ class KernelFamilyResolutionTest(unittest.TestCase):
         found = self.operators_by_name()
         self.assertEqual(sorted(self.CATALOG), sorted(found))
         bases = {getattr(base, name) for names in self.FAMILIES.values() for name in names}
-        for operator_id, base_name in self.CATALOG.items():
+        for operator_id, base_names in self.CATALOG.items():
             cls = found[operator_id]
             self.assertEqual(
-                [getattr(base, base_name)], [b for b in cls.__mro__ if b in bases], operator_id)
+                [getattr(base, name) for name in base_names.split()],
+                [b for b in cls.__mro__ if b in bases], operator_id)
 
     def test_no_operator_declares_a_visitor_of_its_own(self):
         for operator_id, cls in self.operators_by_name().items():
@@ -2667,4 +2851,4 @@ class KernelFamilyResolutionTest(unittest.TestCase):
     def test_every_rewrite_has_a_factory(self):
         from mutpy.operators.security import base
         factories = [name for name in dir(base) if name.endswith('_operator')]
-        self.assertEqual(11, len(factories))
+        self.assertEqual(12, len(factories))

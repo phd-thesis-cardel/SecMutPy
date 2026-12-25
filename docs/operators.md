@@ -22,7 +22,7 @@ catalogs) is collected in [literature-support.md](literature-support.md).
 | `MO-API3-01` | `PrivilegedFieldExposure` | `property_exposure.py` | API3 BOPLA | serializer-allowlist expansion | `mutate_Assign` | High |
 | `MO-API3-03` | `RawSerializer` | `raw_serializer.py` | API3 BOPLA | serializer/projection rewrite | `mutate_Call` | Medium |
 | `MO-API4-01` | `RateLimitWeakening` | `resource.py` | API4 Resource | numeric-constant scaling | `mutate_Call` | High |
-| `MO-API5-01` | `BrokenFunctionLevelAuthorization` | `authorization.py` | API5 BFLA | decorator deletion | `mutate_Function*` | Critical |
+| `MO-API5-01` | `BrokenFunctionLevelAuthorization` | `authorization.py` | API5 BFLA | decorator or dependency deletion | `mutate_Function*` | Critical |
 | `MO-API6-01` | `BotDetectionRemoval` | `business_flow.py` | API6 Business flow | decorator deletion | `mutate_Function*` | High |
 | `MO-API7-01` | `UrlSchemeValidationRemoval` | `ssrf.py` | API7 SSRF | predicate/guard removal | `mutate_If` | Critical |
 | `MO-API8-01` | `DebugModeEnable` | `misconfig.py` | API8 Misconfig | config-flag flip | `mutate_Assign` | Medium |
@@ -141,13 +141,22 @@ catalogs) is collected in [literature-support.md](literature-support.md).
 - **Precondition.** The function has a decorator whose final identifier is one
   of: `admin_required`, `admin_only`, `role_required`, `roles_required`,
   `requires_role`, `requires_roles`, `permission_required`,
-  `permissions_required`, `has_role`, `has_permission`. A role checker
-  attached by dependency injection (FastAPI's
-  `auth=Depends(RolesBasedAuthChecker(...))` as a parameter default) is not a
-  decorator and is not reached; a rewrite for that construct is future work
-  (decision of 2026-09-05).
-- **Rule.** Delete the first matching decorator.
-- **Resigns when.** No decorators, or none match.
+  `permissions_required`, `has_role`, `has_permission`. Under the `fastapi`
+  selector profile the function may instead receive the role check by
+  dependency injection: a parameter whose default or `Annotated` annotation
+  is `Depends(c)`, or an element `Depends(c)` of the `dependencies=[...]` list
+  of one of its decorators, where the final identifier of `c` is a role
+  dependency of the profile (`RoleChecker`, `RolesBasedAuthChecker`,
+  `require_admin`, `get_current_active_superuser` and the others the profile
+  lists).
+- **Rule.** Delete one matching decorator, or delete one injected role check:
+  the parameter that carries it, with its default, or the element of the
+  `dependencies` list. Each matching decorator and each injected role check
+  is its own site and yields its own mutant.
+- **Resigns when.** No decorator and no injected dependency matches. A
+  parameter whose name the function body reads is a residual site: without
+  the parameter that name is unbound, and the mutant would fail on the read
+  and weaken nothing.
 - **Severity.** Critical.
 
 ## MO-API6-01 — Bot/CAPTCHA detection removal
@@ -244,7 +253,7 @@ edit of construct `τ` instantiated by a control selector `σ`):
 ### Kernel families in the engine
 
 The engine groups those constructs into six kernel families that comprise
-eleven rewrites. Each rewrite is one base class of
+twelve rewrites. Each rewrite is one base class of
 `mutpy/operators/security/base.py`. The base class holds the visitor, and an
 operator states a selector: the matcher that recognizes the sites of one
 control, the residual guard that declines the sites the rewrite cannot weaken,
@@ -255,6 +264,7 @@ and the values the rewrite writes. No catalog operator declares a
 |--------|---------|---------|-------------------|
 | `MM-GUARD` | delete a rejecting conditional | `guard_removal_operator` | `MO-API1-01`, `MO-API7-01` |
 | `MM-DECORATOR` | drop a decorator | `decorator_removal_operator` | `MO-API5-01`, `MO-API6-01` |
+| `MM-DECORATOR` | drop an injected dependency | `dependency_removal_operator` | `MO-API5-01` |
 | `MM-APICALL` | insert a keyword | `keyword_insertion_operator` | `MO-API2-01` |
 | `MM-APICALL` | set a keyword | `keyword_flip_operator` | `MO-API10-01` |
 | `MM-APICALL` | lift an argument out of the call | `argument_lift_operator` | `MO-API2-02` |

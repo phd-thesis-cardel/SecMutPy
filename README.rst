@@ -344,8 +344,11 @@ change. The profiles live in ``mutpy/operators/security/profiles.py``:
    ``raise NotFound`` and ``raise Http404`` count under the same predicate.
    ``MO-API3-03`` also matches ``XSerializer(r)`` and ``XSerializer(r,
    many=True)``, and replaces the call with every concrete column of ``r``.
--  ``fastapi``: identical to ``flask``. FastAPI places role checks in a
-   ``Depends()`` injection, which the decorator family does not reach.
+-  ``fastapi``: ``flask`` plus the callables that check a role when FastAPI
+   injects them with ``Depends()``, such as ``RolesBasedAuthChecker`` and
+   ``get_current_active_superuser``. ``MO-API5-01`` then deletes the
+   parameter that injects the check, or its element in the
+   ``dependencies`` list of the route.
 -  ``flask-ext``: ``flask`` plus ``return forbidden(...)`` and
    ``return unauthorized(...)`` as denials, the helpers of
    ``miguelgrinberg/flasky``. ``MO-API3-03`` also matches ``r.to_json()``

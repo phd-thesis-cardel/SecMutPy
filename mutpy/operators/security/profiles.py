@@ -13,6 +13,9 @@ The active profile is module state, read at match time.
 """
 
 _FLASK = {
+    # Callables that check a role when a framework injects them with
+    # ``Depends(...)``. Empty where roles are attached by decorator.
+    'role_dependencies': frozenset(),
     'role_decorators': frozenset({
         'admin_required', 'admin_only', 'admins_only', 'role_required',
         'roles_required', 'requires_role', 'requires_roles',
@@ -71,9 +74,17 @@ PROFILES = {
                    return_denial=True, serializer_projection=True,
                    allowlist_in_class_only=True,
                    conceal_exceptions=frozenset({'NotFound', 'Http404'})),
-    # FastAPI places the role check in a ``Depends()`` injection, which the
-    # decorator family does not reach (decision of 5 September 2026).
-    'fastapi': dict(_FLASK),
+    # FastAPI places the role check in a ``Depends()`` injection: a parameter
+    # of the handler or an element of the route's ``dependencies`` list.
+    'fastapi': _extend(_FLASK, role_dependencies=frozenset({
+        'RoleChecker', 'RolesChecker', 'RolesBasedAuthChecker',
+        'PermissionChecker', 'PermissionsChecker',
+        'require_role', 'require_roles', 'requires_role', 'requires_roles',
+        'require_permission', 'require_permissions', 'require_admin',
+        'role_required', 'admin_required', 'has_role', 'has_permission',
+        'get_current_admin', 'get_current_active_admin',
+        'get_current_superuser', 'get_current_active_superuser',
+    })),
     # Flask applications such as miguelgrinberg/flasky deny with
     # ``return forbidden(...)`` and project with ``obj.to_json()``.
     'flask-ext': _extend(_FLASK,

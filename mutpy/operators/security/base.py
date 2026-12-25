@@ -12,6 +12,7 @@ Family          Rewrite                               Base class
 ==============  ====================================  ==============================
 MM-GUARD        delete a rejecting conditional        ``_GuardRemovalOperator``
 MM-DECORATOR    drop a decorator                      ``_DecoratorRemovalOperator``
+MM-DECORATOR    drop an injected dependency           ``_DependencyRemovalOperator``
 MM-APICALL      insert a keyword                      ``_KeywordInsertionOperator``
 MM-APICALL      set a keyword                         ``_KeywordFlipOperator``
 MM-APICALL      lift an argument out of the call      ``_ArgumentLiftOperator``
@@ -205,6 +206,199 @@ def _mint(operator_id, base, family, attributes, severity, cvss_base_score):
 def _as_method(function):
     """Adapt a selector function of the node to the method the base class calls."""
     return lambda self, node: function(node)
+
+
+# ---------------------------------------------------------------------------
+# MM-DECORATOR, dependency deletion
+# ---------------------------------------------------------------------------
+
+def _injected_dependency(node):
+    """Return the callable passed to ``Depends(...)`` in ``node``, or ``None``."""
+    if not (isinstance(node, ast.Call) and _decorator_final_name(node) == 'Depends'):
+        return None
+    if node.args:
+        return node.args[0]
+    for kw in node.keywords:
+        if kw.arg == 'dependency':
+            return kw.value
+    return None
+
+
+def _annotated_dependency(annotation):
+    """Return the callable injected through ``Annotated[T, Depends(...)]``."""
+    if not (isinstance(annotation, ast.Subscript)
+            and _decorator_final_name(annotation.value) == 'Annotated'
+            and isinstance(annotation.slice, ast.Tuple)):
+        return None
+    for element in annotation.slice.elts[1:]:
+        dependency = _injected_dependency(element)
+        if dependency is not None:
+            return dependency
+    return None
+
+
+class _DependencyRemovalOperator(MutationOperator):
+    """MM-DECORATOR, dependency deletion: drop one injected dependency.
+
+    A framework with dependency injection attaches a control to a handler
+    without a decorator. The control is the callable passed to ``Depends``,
+    and it reaches the handler in one of two places: as a parameter of the
+    handler, through its default (``auth=Depends(checker)``) or through its
+    annotation (``auth: Annotated[bool, Depends(checker)]``), or as an element
+    of the ``dependencies=[...]`` list of a decorator of the handler. The
+    rewrite deletes that parameter or that element.
+
+    The selector is :meth:`matches_dependency` against the final identifier
+    of the injected callable (``Depends(RoleChecker(["admin"]))`` gives
+    ``"RoleChecker"``). A parameter whose name the handler body reads is a
+    residual site: deleting it would leave that name unbound, and the mutant
+    would fail on the first read without weakening the control.
+
+    One mutant is emitted per matching dependency, through numbered visitors,
+    as :class:`_DecoratorRemovalOperator` does for decorators.
+    """
+
+    severity = 'High'
+    cvss_base_score = None
+
+    _MAX_DEPENDENCIES = 4
+
+    def matches_dependency(self, dependency_name):
+        raise NotImplementedError
+
+    def _selects(self, dependency):
+        if dependency is None:
+            return False
+        name = _decorator_final_name(dependency)
+        return bool(name) and self.matches_dependency(name)
+
+    def _dependency_sites(self, node):
+        """Matching dependencies of ``node`` in source order.
+
+        Each site is ``(kind, position, parameter name)``: a parameter of the
+        positional list, a keyword-only parameter, or an element of a
+        ``dependencies`` list addressed by decorator, keyword and element.
+        """
+        sites = []
+        arguments = node.args
+        positional = list(arguments.posonlyargs) + list(arguments.args)
+        defaults = ([None] * (len(positional) - len(arguments.defaults))
+                    + list(arguments.defaults))
+        for index, (arg, default) in enumerate(zip(positional, defaults)):
+            if self._selects(_injected_dependency(default)) \
+                    or self._selects(_annotated_dependency(arg.annotation)):
+                sites.append(('positional', index, arg.arg))
+        for index, (arg, default) in enumerate(
+                zip(arguments.kwonlyargs, arguments.kw_defaults)):
+            if self._selects(_injected_dependency(default)) \
+                    or self._selects(_annotated_dependency(arg.annotation)):
+                sites.append(('keyword', index, arg.arg))
+        for d_index, decorator in enumerate(node.decorator_list):
+            if not isinstance(decorator, ast.Call):
+                continue
+            for k_index, kw in enumerate(decorator.keywords):
+                if kw.arg != 'dependencies' \
+                        or not isinstance(kw.value, (ast.List, ast.Tuple)):
+                    continue
+                for e_index, element in enumerate(kw.value.elts):
+                    if self._selects(_injected_dependency(element)):
+                        sites.append(('route', (d_index, k_index, e_index), None))
+        return sites
+
+    @staticmethod
+    def _reads(node, name):
+        return any(isinstance(sub, ast.Name) and sub.id == name
+                   for stmt in node.body for sub in ast.walk(stmt))
+
+    def _mutate_injected(self, node, occurrence=0):
+        sites = self._dependency_sites(node)
+        if occurrence >= len(sites):
+            raise MutationResign()
+        kind, position, name = sites[occurrence]
+        if kind != 'route' and self._reads(node, name):
+            raise ResidualSiteResign('the handler reads the injected value')
+        fields = {field: getattr(node, field) for field in node._fields}
+        if kind == 'route':
+            fields['decorator_list'] = self._without_element(
+                node.decorator_list, *position)
+        else:
+            fields['args'] = self._without_parameter(node.args, kind, position)
+        return ast.copy_location(type(node)(**fields), node)
+
+    @staticmethod
+    def _without_parameter(arguments, kind, index):
+        fields = {field: getattr(arguments, field) for field in arguments._fields}
+        if kind == 'keyword':
+            fields['kwonlyargs'] = [
+                a for i, a in enumerate(arguments.kwonlyargs) if i != index]
+            fields['kw_defaults'] = [
+                d for i, d in enumerate(arguments.kw_defaults) if i != index]
+            return ast.arguments(**fields)
+        boundary = len(arguments.posonlyargs)
+        if index < boundary:
+            fields['posonlyargs'] = [
+                a for i, a in enumerate(arguments.posonlyargs) if i != index]
+        else:
+            fields['args'] = [
+                a for i, a in enumerate(arguments.args) if i != index - boundary]
+        # Defaults belong to the last positional parameters.
+        first_default = boundary + len(arguments.args) - len(arguments.defaults)
+        if index >= first_default:
+            fields['defaults'] = [
+                d for i, d in enumerate(arguments.defaults) if i != index - first_default]
+        return ast.arguments(**fields)
+
+    @staticmethod
+    def _without_element(decorator_list, d_index, k_index, e_index):
+        decorator = decorator_list[d_index]
+        keyword = decorator.keywords[k_index]
+        value = type(keyword.value)(
+            elts=[e for i, e in enumerate(keyword.value.elts) if i != e_index],
+            ctx=keyword.value.ctx)
+        ast.copy_location(value, keyword.value)
+        new_keyword = ast.keyword(arg=keyword.arg, value=value)
+        ast.copy_location(new_keyword, keyword)
+        keywords = list(decorator.keywords)
+        keywords[k_index] = new_keyword
+        new_decorator = ast.Call(
+            func=decorator.func, args=decorator.args, keywords=keywords)
+        ast.copy_location(new_decorator, decorator)
+        decorators = list(decorator_list)
+        decorators[d_index] = new_decorator
+        return decorators
+
+
+def _dependency_visitor(occurrence, name):
+    """Build the visitor that drops the ``occurrence``-th matching dependency.
+
+    The name is set for the same reason as in :func:`_occurrence_visitor`:
+    higher-order mode replays a mutation by the visitor's ``__name__``.
+    """
+    def visit(self, node):
+        return self._mutate_injected(node, occurrence)
+    visit.__name__ = name
+    visit.__qualname__ = name
+    visit.__doc__ = 'Drop matching dependency number {0}.'.format(occurrence + 1)
+    return visit
+
+
+for _node_type in ('FunctionDef', 'AsyncFunctionDef'):
+    for _k in range(_DependencyRemovalOperator._MAX_DEPENDENCIES):
+        _name = 'mutate_{0}_dependency'.format(_node_type) + (
+            '' if _k == 0 else '_{0}'.format(_k + 1))
+        setattr(_DependencyRemovalOperator, _name, _dependency_visitor(_k, _name))
+del _node_type, _k, _name
+
+
+def dependency_removal_operator(operator_id, selector_names, severity='High',
+                                cvss_base_score=None):
+    """Mint an MM-DECORATOR operator that deletes an injected dependency whose
+    callable is named in ``selector_names``."""
+    selectors = frozenset(selector_names)
+    return _mint(operator_id, _DependencyRemovalOperator, 'MM-DECORATOR',
+                 {'_SELECTOR': selectors,
+                  'matches_dependency': lambda self, name: name in selectors},
+                 severity, cvss_base_score)
 
 
 # ---------------------------------------------------------------------------

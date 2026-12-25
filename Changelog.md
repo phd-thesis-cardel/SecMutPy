@@ -2,6 +2,39 @@
 
 All notable changes of SecMutPy against MutPy 0.6.1 are documented in this file.
 
+## [1.2.0] (2026-12-25)
+
+### Added: `MM-DECORATOR` deletes an injected dependency
+
+- **`mutpy/operators/security/base.py`**: `_DependencyRemovalOperator` is the
+  twelfth rewrite of the six kernel families and the second of `MM-DECORATOR`.
+  It deletes a control that a framework attaches by dependency injection: the
+  parameter of a handler whose default or `Annotated` annotation is
+  `Depends(c)`, together with its default, or the element `Depends(c)` of the
+  `dependencies=[...]` list of one of the handler's decorators. The selector
+  is `matches_dependency` on the final identifier of `c`. A parameter whose
+  name the handler body reads is a residual site, since the mutant would fail
+  on the read and weaken nothing. `dependency_removal_operator` mints an
+  operator on the rewrite from a set of names.
+- **`mutpy/operators/security/authorization.py`**: `MO-API5-01` inherits both
+  rewrites of the family, so a role check is a site whether it is a decorator
+  or an injected dependency.
+- **`mutpy/operators/security/profiles.py`**: new slot `role_dependencies`,
+  empty in every profile except `fastapi`, which names twenty role checkers
+  and role-bound user getters. Under any other profile the operator behaves
+  as in version 1.1.0.
+- On the folders of the 1.1.0 census, the 1,306 mutants and 1,255 residual
+  sites are unchanged, and six mutants are new: the six route-level
+  `dependencies=[Depends(get_current_active_superuser)]` lists of the FastAPI
+  full-stack template. On the Damn Vulnerable RESTaurant API Game under the
+  `fastapi` profile, `MO-API5-01` produces five mutants on the distributed
+  build and seven on the build with the six game levels repaired. The 57
+  tests of the subject kill none of them.
+- **`mutpy/test/test_operators.py`**: `DependencyRemovalTest` covers the three
+  places a dependency is injected, the residual site, the default profile,
+  the alignment of defaults after a parameter leaves, and the factory.
+  `pytest mutpy/test` reports 389 tests.
+
 ## [1.1.0] (2026-12-25)
 
 ### Changed: every kernel family resolves its visitor from a shared base
