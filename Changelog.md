@@ -6,6 +6,8 @@ All notable changes of SecMutPy against MutPy 0.6.1 are documented in this file.
 
 ### Tests: compositions end to end and guards with an `else` branch
 
+- Composition mutants are sampled once per compound. With `--percentage` below 100, each constituent used to be sampled again on replay, which kept about p^k of the compounds of k constituents. Runs at the default percentage are unchanged.
+- `CompositionHOMStrategy` raises `ValueError` when it receives mutations of more operators than its order.
 - **`mutpy/test/test_operators.py`**: fifteen tests fix behavior that had no
   coverage. `CompositionMutatorTest` runs a composition through the mutator in
   both orders of application, with nested sites, with a combination whose

@@ -380,6 +380,10 @@ class CompositionHOMStrategy(HOMStrategy):
             groups.setdefault(mutation.operator, []).append(mutation)
         if len(groups) < self.order:
             return
+        if len(groups) > self.order:
+            raise ValueError(
+                'composition of order {} received mutations of {} operators'
+                .format(self.order, len(groups)))
         for combination in itertools.product(*groups.values()):
             nodes = [id(mutation.node) for mutation in combination]
             if len(set(nodes)) == len(nodes):
@@ -397,6 +401,10 @@ class CompositionMutator(HighOrderMutator):
     def mutate(self, target_ast, to_mutate=None, coverage_injector=None, module=None):
         mutations = self.generate_all_mutations(coverage_injector, module, target_ast, to_mutate)
         for mutations_to_apply in self.hom_strategy.generate(mutations):
+            # One draw per compound: sampling each constituent on replay would
+            # keep about p**k of the compounds and drop the rest silently.
+            if self.sampler and not self.sampler.is_mutation_time():
+                continue
             generators = []
             applied_mutations = []
             mutant = target_ast
@@ -405,7 +413,7 @@ class CompositionMutator(HighOrderMutator):
                 generator = mutation.operator().mutate(
                     mutant,
                     to_mutate=to_mutate,
-                    sampler=self.sampler,
+                    sampler=None,
                     coverage_injector=coverage_injector,
                     module=module,
                     only_mutation=mutation,

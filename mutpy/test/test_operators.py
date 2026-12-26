@@ -2260,6 +2260,46 @@ class CompositionMutatorTest(OperatorTestCase):
             set(constituents),
             hom_strategy=controller.CompositionHOMStrategy(order=len(constituents)))
 
+    TWO_SITES = """
+    @admin_required
+    def h(rec, user):
+        if rec.owner_id != user.id:
+            abort(403)
+        return rec
+    """
+
+    def compounds(self, sampler, order=2):
+        mutator = controller.CompositionMutator(
+            {operators.BrokenObjectLevelAuthorization,
+             operators.BrokenFunctionLevelAuthorization},
+            hom_strategy=controller.CompositionHOMStrategy(order=order))
+        mutator.sampler = sampler
+        tree = utils.create_ast(utils.f(self.TWO_SITES))
+        return list(mutator.mutate(tree))
+
+    def test_sampler_draws_once_per_compound(self):
+        class Counting:
+            calls = 0
+
+            def is_mutation_time(self):
+                self.calls += 1
+                return True
+
+        sampler = Counting()
+        self.assertEqual(len(self.compounds(sampler)), 1)
+        self.assertEqual(sampler.calls, 1)
+
+    def test_sampler_that_declines_drops_the_compound(self):
+        class Never:
+            def is_mutation_time(self):
+                return False
+
+        self.assertEqual(self.compounds(Never()), [])
+
+    def test_more_operators_than_the_order_is_an_error(self):
+        with self.assertRaises(ValueError):
+            self.compounds(None, order=1)
+
     def test_guard_removal_followed_by_decorator_removal(self):
         self.assert_mutation(
             utils.f("""
