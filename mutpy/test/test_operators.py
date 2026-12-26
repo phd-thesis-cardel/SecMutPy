@@ -1235,6 +1235,22 @@ class BrokenObjectLevelAuthorizationTest(OperatorTestCase):
                 raise HTTPException(detail='Forbidden')
             """))
 
+    def test_removes_elif_guard_without_a_further_else(self):
+        self.assert_mutation(
+            utils.f("""
+            if ready:
+                run()
+            elif order.owner_id != current.id:
+                abort(403)
+            """),
+            [utils.f("""
+            if ready:
+                run()
+            else:
+                pass
+            """)],
+        )
+
 
 class BrokenFunctionLevelAuthorizationTest(OperatorTestCase):
     """MO-API5-01 — role-check decorator removed."""
@@ -1798,6 +1814,85 @@ class DebugEndpointExposureTest(OperatorTestCase):
                 seed_database(app)
             """))
 
+    def test_forces_registration_and_keeps_the_else_branch(self):
+        self.assert_mutation(
+            utils.f("""
+            if app.config['ENV'] == 'development':
+                register_debug_routes(app)
+            else:
+                register_public_routes(app)
+            """),
+            [utils.f("""
+            if True:
+                register_debug_routes(app)
+            else:
+                register_public_routes(app)
+            """)],
+        )
+
+    def test_forces_registration_and_keeps_the_elif_chain(self):
+        self.assert_mutation(
+            utils.f("""
+            if app.config['ENV'] == 'development':
+                register_debug_routes(app)
+            elif env == 'staging':
+                register_staging_routes(app)
+            else:
+                register_public_routes(app)
+            """),
+            [utils.f("""
+            if True:
+                register_debug_routes(app)
+            elif env == 'staging':
+                register_staging_routes(app)
+            else:
+                register_public_routes(app)
+            """)],
+        )
+
+    def test_elif_that_registers_debug_is_a_second_mutant(self):
+        self.assert_mutation(
+            utils.f("""
+            if app.config['ENV'] == 'development':
+                register_debug_routes(app)
+            elif env == 'staging':
+                register_debug_toolbar(app)
+            else:
+                register_public_routes(app)
+            """),
+            [utils.f("""
+            if True:
+                register_debug_routes(app)
+            elif env == 'staging':
+                register_debug_toolbar(app)
+            else:
+                register_public_routes(app)
+            """),
+             utils.f("""
+            if app.config['ENV'] == 'development':
+                register_debug_routes(app)
+            elif True:
+                register_debug_toolbar(app)
+            else:
+                register_public_routes(app)
+            """)],
+        )
+
+    def test_forces_registration_when_the_else_registers_on_the_application(self):
+        self.assert_mutation(
+            utils.f("""
+            if app.config['ENV'] == 'development':
+                register_debug_routes(app)
+            else:
+                app.register_blueprint(public_bp)
+            """),
+            [utils.f("""
+            if True:
+                register_debug_routes(app)
+            else:
+                app.register_blueprint(public_bp)
+            """)],
+        )
 
 class TlsVerificationRemovalTest(OperatorTestCase):
     """MO-API10-01 — TLS verification flipped off on an outbound call."""
@@ -2157,6 +2252,126 @@ class CompositionStrategyTest(unittest.TestCase):
         self.assertEqual([], list(self.strategy(2).generate(mutations)))
 
 
+class CompositionMutatorTest(OperatorTestCase):
+    """Compound mutants replayed end to end on one tree."""
+
+    def mutator(self, *constituents):
+        return controller.CompositionMutator(
+            set(constituents),
+            hom_strategy=controller.CompositionHOMStrategy(order=len(constituents)))
+
+    def test_guard_removal_followed_by_decorator_removal(self):
+        self.assert_mutation(
+            utils.f("""
+            @admin_required
+            def h(rec, user):
+                if rec.owner_id != user.id:
+                    abort(403)
+                return rec
+            """),
+            [utils.f("""
+            def h(rec, user):
+                pass
+                return rec
+            """)],
+            operator=self.mutator(operators.BrokenObjectLevelAuthorization,
+                                  operators.BrokenFunctionLevelAuthorization),
+        )
+
+    def test_decorator_removal_followed_by_removal_of_the_enclosed_guard(self):
+        self.assert_mutation(
+            utils.f("""
+            @admin_required
+            def h(url):
+                if parsed.scheme not in ALLOWED_SCHEMES:
+                    raise ValueError('blocked')
+                return fetch(url)
+            """),
+            [utils.f("""
+            def h(url):
+                pass
+                return fetch(url)
+            """)],
+            operator=self.mutator(operators.BrokenFunctionLevelAuthorization,
+                                  operators.UrlSchemeValidationRemoval),
+        )
+
+    def test_combination_whose_second_site_was_deleted_is_skipped(self):
+        self.assert_mutation(
+            utils.f("""
+            def h(rec, user):
+                if rec.owner_id != user.id:
+                    log(rec.serialize())
+                    abort(403)
+                return rec.serialize()
+            """),
+            [utils.f("""
+            def h(rec, user):
+                pass
+                return rec.to_dict()
+            """)],
+            operator=self.mutator(operators.BrokenObjectLevelAuthorization,
+                                  operators.RawSerializer),
+        )
+
+    def test_strategy_pairs_the_site_that_the_mutator_skips(self):
+        mutator = self.mutator(operators.BrokenObjectLevelAuthorization,
+                               operators.RawSerializer)
+        node = utils.create_ast(utils.f("""
+            def h(rec, user):
+                if rec.owner_id != user.id:
+                    log(rec.serialize())
+                    abort(403)
+                return rec.serialize()
+            """))
+        mutations = mutator.generate_all_mutations(None, None, node, None)
+        self.assertEqual(2, len(list(mutator.hom_strategy.generate(mutations))))
+        self.assertEqual(1, len(list(mutator.mutate(node))))
+
+    def test_call_rewrite_in_a_decorator_followed_by_decorator_removal(self):
+        self.assert_mutation(
+            utils.f("""
+            @limiter.limit("100 per hour")
+            @captcha_required
+            def signup():
+                return 1
+            """),
+            [utils.f("""
+            @limiter.limit('1000 per hour')
+            def signup():
+                return 1
+            """)],
+            operator=self.mutator(operators.RateLimitWeakening,
+                                  operators.BotDetectionRemoval),
+        )
+
+    def test_two_role_decorators_give_two_compounds_dropping_one_each(self):
+        self.assert_mutation(
+            utils.f("""
+            @admin_required
+            @role_required('editor')
+            def h(rec, user):
+                if rec.owner_id != user.id:
+                    abort(403)
+                return rec
+            """),
+            [utils.f("""
+            @role_required('editor')
+            def h(rec, user):
+                pass
+                return rec
+            """),
+             utils.f("""
+            @admin_required
+            def h(rec, user):
+                pass
+                return rec
+            """)],
+            operator=self.mutator(operators.BrokenObjectLevelAuthorization,
+                                  operators.BrokenFunctionLevelAuthorization),
+        )
+
+
 class MatchedVersusAdmittedSiteTest(unittest.TestCase):
     """Matched sites and admissible sites are counted separately.
 
@@ -2410,6 +2625,53 @@ class MatchedVersusAdmittedSiteTest(unittest.TestCase):
             list(operator.mutate(utils.create_ast('requests.get(url, verify=True)\n')))
         self.assertEqual(2, collected[(operators.TlsVerificationRemoval.name(), 'admitted')])
 
+    def test_ownership_guard_with_an_elif_chain_is_a_residual_site(self):
+        matched, admitted, mutants = self.census(
+            operators.BrokenObjectLevelAuthorization,
+            utils.f("""
+            if order.owner_id != current.id:
+                abort(403)
+            elif order.public:
+                show(order)
+            else:
+                hide(order)
+            """))
+        self.assertEqual((1, 0, 0), (matched, admitted, mutants))
+
+    def test_elif_ownership_guard_with_an_else_branch_is_a_residual_site(self):
+        matched, admitted, mutants = self.census(
+            operators.BrokenObjectLevelAuthorization,
+            utils.f("""
+            if ready:
+                run()
+            elif order.owner_id != current.id:
+                abort(403)
+            else:
+                log(order)
+            """))
+        self.assertEqual((1, 0, 0), (matched, admitted, mutants))
+
+    def test_url_scheme_guard_with_an_else_branch_is_a_residual_site(self):
+        matched, admitted, mutants = self.census(
+            operators.UrlSchemeValidationRemoval,
+            utils.f("""
+            if parsed.scheme not in ALLOWED_SCHEMES:
+                raise ValueError('blocked')
+            else:
+                fetch(url)
+            """))
+        self.assertEqual((1, 0, 0), (matched, admitted, mutants))
+
+    def test_debug_registration_only_in_the_else_branch_is_a_miss(self):
+        matched, admitted, mutants = self.census(
+            operators.DebugEndpointExposure,
+            utils.f("""
+            if env == 'production':
+                register_public_routes(app)
+            else:
+                register_debug_routes(app)
+            """))
+        self.assertEqual((0, 0, 0), (matched, admitted, mutants))
 
 class KernelFamilyFactoryTest(OperatorTestCase):
     """Every kernel family mints an operator from a selector value alone.

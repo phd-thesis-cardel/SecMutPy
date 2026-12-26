@@ -2,6 +2,18 @@
 
 All notable changes of SecMutPy against MutPy 0.6.1 are documented in this file.
 
+## [Unreleased]
+
+### Tests: compositions end to end and guards with an `else` branch
+
+- **`mutpy/test/test_operators.py`**: fifteen tests fix behavior that had no
+  coverage. `CompositionMutatorTest` runs a composition through the mutator in
+  both orders of application, with nested sites, with a combination whose
+  second site the first rewrite deleted, and with two role decorators on one
+  handler. The other tests cover `if/elif/else` for the guard-removal family
+  and for `MO-API9-02`, which forces the guard and keeps the `else` branch.
+  No operator changed. `pytest mutpy/test` reports 404 tests.
+
 ## [1.2.0] (2026-12-25)
 
 ### Added: `MM-DECORATOR` deletes an injected dependency
