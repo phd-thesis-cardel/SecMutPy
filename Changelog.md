@@ -6,6 +6,7 @@ All notable changes of SecMutPy against MutPy 0.6.1 are documented in this file.
 
 ### Tests: compositions end to end and guards with an `else` branch
 
+- MO-API9-02 declines a registration guard that carries an `else` or an `elif`: forcing the test would stop the program from running that branch. An inverted guard, which registers the debug routes in its `else`, is now counted as a residual site of the control. No site of the evaluated subjects has either shape, and their mutant sets are unchanged.
 - Composition mutants are sampled once per compound. With `--percentage` below 100, each constituent used to be sampled again on replay, which kept about p^k of the compounds of k constituents. Runs at the default percentage are unchanged.
 - `CompositionHOMStrategy` raises `ValueError` when it receives mutations of more operators than its order.
 - **`mutpy/test/test_operators.py`**: fifteen tests fix behavior that had no

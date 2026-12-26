@@ -865,7 +865,9 @@ class _GuardForcingOperator(MutationOperator):
 
     The selector is :meth:`matches`, which recognizes the conditional that
     registers what should stay off in production. A conditional that already
-    reads ``True`` is a residual site.
+    reads ``True`` is a residual site. So is one that carries an ``else`` or
+    an ``elif``: forcing the test would stop the program from running that
+    branch, and the mutant would then do more than weaken the control.
     """
 
     severity = 'High'
@@ -880,6 +882,8 @@ class _GuardForcingOperator(MutationOperator):
         if not self.matches(node):
             raise MutationResign()
         if isinstance(node.test, ast.Constant) and node.test.value is True:
+            raise ResidualSiteResign()
+        if node.orelse:
             raise ResidualSiteResign()
         new_node = ast.If(
             test=ast.Constant(value=True),

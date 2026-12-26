@@ -29,7 +29,9 @@ class DebugEndpointExposure(_GuardForcingOperator):
     cvss_base_score = 9.1
 
     def matches(self, node):
-        return _registers_debug(node.body)
+        # An inverted guard registers the debug routes in its ``else``. It is
+        # a site of this control and, having an ``else``, a residual one.
+        return _registers_debug(node.body) or _registers_debug(node.orelse)
 
     @classmethod
     def name(cls):

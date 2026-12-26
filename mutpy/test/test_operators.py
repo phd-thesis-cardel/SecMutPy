@@ -1814,24 +1814,17 @@ class DebugEndpointExposureTest(OperatorTestCase):
                 seed_database(app)
             """))
 
-    def test_forces_registration_and_keeps_the_else_branch(self):
-        self.assert_mutation(
+    def test_guard_with_an_else_branch_is_declined(self):
+        self.assert_no_mutation(
             utils.f("""
             if app.config['ENV'] == 'development':
                 register_debug_routes(app)
             else:
                 register_public_routes(app)
-            """),
-            [utils.f("""
-            if True:
-                register_debug_routes(app)
-            else:
-                register_public_routes(app)
-            """)],
-        )
+            """))
 
-    def test_forces_registration_and_keeps_the_elif_chain(self):
-        self.assert_mutation(
+    def test_guard_with_an_elif_chain_is_declined(self):
+        self.assert_no_mutation(
             utils.f("""
             if app.config['ENV'] == 'development':
                 register_debug_routes(app)
@@ -1839,19 +1832,10 @@ class DebugEndpointExposureTest(OperatorTestCase):
                 register_staging_routes(app)
             else:
                 register_public_routes(app)
-            """),
-            [utils.f("""
-            if True:
-                register_debug_routes(app)
-            elif env == 'staging':
-                register_staging_routes(app)
-            else:
-                register_public_routes(app)
-            """)],
-        )
+            """))
 
-    def test_elif_that_registers_debug_is_a_second_mutant(self):
-        self.assert_mutation(
+    def test_chain_with_two_debug_registrations_is_declined(self):
+        self.assert_no_mutation(
             utils.f("""
             if app.config['ENV'] == 'development':
                 register_debug_routes(app)
@@ -1859,40 +1843,16 @@ class DebugEndpointExposureTest(OperatorTestCase):
                 register_debug_toolbar(app)
             else:
                 register_public_routes(app)
-            """),
-            [utils.f("""
-            if True:
-                register_debug_routes(app)
-            elif env == 'staging':
-                register_debug_toolbar(app)
-            else:
-                register_public_routes(app)
-            """),
-             utils.f("""
-            if app.config['ENV'] == 'development':
-                register_debug_routes(app)
-            elif True:
-                register_debug_toolbar(app)
-            else:
-                register_public_routes(app)
-            """)],
-        )
+            """))
 
-    def test_forces_registration_when_the_else_registers_on_the_application(self):
-        self.assert_mutation(
+    def test_guard_whose_else_registers_on_the_application_is_declined(self):
+        self.assert_no_mutation(
             utils.f("""
             if app.config['ENV'] == 'development':
                 register_debug_routes(app)
             else:
                 app.register_blueprint(public_bp)
-            """),
-            [utils.f("""
-            if True:
-                register_debug_routes(app)
-            else:
-                app.register_blueprint(public_bp)
-            """)],
-        )
+            """))
 
 class TlsVerificationRemovalTest(OperatorTestCase):
     """MO-API10-01 — TLS verification flipped off on an outbound call."""
@@ -2702,7 +2662,7 @@ class MatchedVersusAdmittedSiteTest(unittest.TestCase):
             """))
         self.assertEqual((1, 0, 0), (matched, admitted, mutants))
 
-    def test_debug_registration_only_in_the_else_branch_is_a_miss(self):
+    def test_debug_registration_only_in_the_else_branch_is_a_residual_site(self):
         matched, admitted, mutants = self.census(
             operators.DebugEndpointExposure,
             utils.f("""
@@ -2711,7 +2671,7 @@ class MatchedVersusAdmittedSiteTest(unittest.TestCase):
             else:
                 register_debug_routes(app)
             """))
-        self.assertEqual((0, 0, 0), (matched, admitted, mutants))
+        self.assertEqual((1, 0, 0), (matched, admitted, mutants))
 
 class KernelFamilyFactoryTest(OperatorTestCase):
     """Every kernel family mints an operator from a selector value alone.
